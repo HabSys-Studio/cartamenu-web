@@ -24,6 +24,8 @@ export default function ThemeCustomizer({ initialSettings, restaurantId }) {
     cardPriceColor: initialSettings?.cardPriceColor || '#f59e0b',
     cardBtnColor: initialSettings?.cardBtnColor || '#f59e0b',
     cardBtnTextColor: initialSettings?.cardBtnTextColor || '#0a0a0a',
+    cartBgColor: initialSettings?.cartBgColor || '#171717',
+    cartTextColor: initialSettings?.cartTextColor || '#ededed',
   })
 
   const handleChange = (e) => {
@@ -353,6 +355,58 @@ export default function ThemeCustomizer({ initialSettings, restaurantId }) {
                     type="text"
                     name="cardBtnTextColor"
                     value={settings.cardBtnTextColor}
+                    onChange={handleChange}
+                    className="w-full bg-neutral-900 border border-neutral-700 rounded-lg px-3 py-2 text-xs text-neutral-100 font-mono"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* 4. Carrito de compras */}
+          <div className="space-y-4">
+            <h3 className="text-xs font-extrabold text-amber-400 uppercase tracking-widest border-b border-neutral-800 pb-2">
+              Carrito de compras
+            </h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-neutral-300">
+                  Fondo del carrito
+                </label>
+                <div className="flex items-center gap-3">
+                  <input
+                    type="color"
+                    name="cartBgColor"
+                    value={settings.cartBgColor}
+                    onChange={handleChange}
+                    className="w-10 h-10 rounded-lg bg-transparent cursor-pointer border border-neutral-700"
+                  />
+                  <input
+                    type="text"
+                    name="cartBgColor"
+                    value={settings.cartBgColor}
+                    onChange={handleChange}
+                    className="w-full bg-neutral-900 border border-neutral-700 rounded-lg px-3 py-2 text-xs text-neutral-100 font-mono"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-neutral-300">
+                  Texto del carrito
+                </label>
+                <div className="flex items-center gap-3">
+                  <input
+                    type="color"
+                    name="cartTextColor"
+                    value={settings.cartTextColor}
+                    onChange={handleChange}
+                    className="w-10 h-10 rounded-lg bg-transparent cursor-pointer border border-neutral-700"
+                  />
+                  <input
+                    type="text"
+                    name="cartTextColor"
+                    value={settings.cartTextColor}
                     onChange={handleChange}
                     className="w-full bg-neutral-900 border border-neutral-700 rounded-lg px-3 py-2 text-xs text-neutral-100 font-mono"
                   />

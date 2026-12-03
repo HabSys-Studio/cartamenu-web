@@ -10,6 +10,7 @@ export default function MenuClient({
   platos = [],
   categorias = [],
   restaurantId = null,
+  settings = {},
 }) {
   const [categoriaSeleccionada, setCategoriaSeleccionada] = useState('todas')
   const [busqueda, setBusqueda] = useState('')
@@ -272,7 +273,7 @@ export default function MenuClient({
               >
                 <div>
                   {imgSrc && (
-                    <div className="relative h-48 w-full bg-slate-800">
+                    <div className="relative h-48 w-48 bg-slate-800 overflow-hidden rounded-t-xl">
                       <Image
                         src={imgSrc}
                         alt={platoNombre || 'Imagen del plato'}
@@ -480,6 +481,13 @@ export default function MenuClient({
                     </div>
                   )
                 })}
+              </div>
+            </div>
+
+            <div className="pt-4 border-t border-slate-800/50 mt-4">
+              <div className="flex justify-between items-center">
+                <span className="text-sm text-slate-400 font-medium uppercase tracking-wider">Total a pagar</span>
+                <span className="text-2xl font-extrabold text-amber-400">{totalPedido}</span>
               </div>
             </div>
 

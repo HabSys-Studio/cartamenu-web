@@ -28,6 +28,8 @@ const fallbackTheme = {
   cardPriceColor: '#f59e0b',
   cardBtnColor: '#f59e0b',
   cardBtnTextColor: '#0a0a0a',
+  cartBgColor: '#171717',
+  cartTextColor: '#ededed',
 }
 
 function readTheme(formData) {
@@ -43,6 +45,8 @@ function readTheme(formData) {
     cardPriceColor: formData.get('cardPriceColor') || fallbackTheme.cardPriceColor,
     cardBtnColor: formData.get('cardBtnColor') || fallbackTheme.cardBtnColor,
     cardBtnTextColor: formData.get('cardBtnTextColor') || fallbackTheme.cardBtnTextColor,
+    cartBgColor: formData.get('cartBgColor') || fallbackTheme.cartBgColor,
+    cartTextColor: formData.get('cartTextColor') || fallbackTheme.cartTextColor,
   }
 }
 
