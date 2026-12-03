@@ -70,9 +70,14 @@ export default function CartDrawer({ settings, categories = [] }) {
 
   const drawerBg = settings?.cartBgColor || settings?.searchBgColor || '#171717'
   const textColor = settings?.cartTextColor || settings?.cardTitleColor || '#ededed'
-  const priceColor = settings?.cartPriceColor || settings?.cardPriceColor || settings?.menuTitleColor || '#f59e0b'
+  const priceColor =
+    settings?.cartPriceColor ||
+    settings?.cardPriceColor ||
+    settings?.menuTitleColor ||
+    '#f59e0b'
   const btnColor = settings?.cartBtnColor || settings?.cardBtnColor || '#f59e0b'
-  const btnTextColor = settings?.cartBtnTextColor || settings?.cardBtnTextColor || '#0a0a0a'
+  const btnTextColor =
+    settings?.cartBtnTextColor || settings?.cardBtnTextColor || '#0a0a0a'
   const accentColor = settings?.menuTitleColor || '#f59e0b'
   const itemBg = settings?.bgColor || '#0a0a0a'
 
@@ -194,9 +199,7 @@ export default function CartDrawer({ settings, categories = [] }) {
                     return (
                       <div
                         key={item.id}
-                        className={`border rounded-lg p-3 flex items-center justify-between gap-2 transition ${
-                          isOutOfStock ? 'opacity-65 grayscale' : ''
-                        }`}
+                        className="border rounded-lg p-3 flex items-center justify-between gap-2 transition"
                         style={{
                           backgroundColor: isOutOfStock ? '#1f1f1f' : itemBg,
                           borderColor: isOutOfStock ? '#525252' : btnColor + '22',
@@ -213,7 +216,7 @@ export default function CartDrawer({ settings, categories = [] }) {
                           </h4>
 
                           {isOutOfStock ? (
-                            <span className="inline-block mt-1 bg-rose-950/90 border border-rose-700 text-rose-300 text-[10px] font-bold px-2 py-0.5 rounded-md">
+                            <span className="inline-block mt-1.5 bg-rose-950/90 border border-rose-700 text-rose-300 text-[10px] font-bold px-2 py-0.5 rounded-md">
                               Agotado
                             </span>
                           ) : (
@@ -251,7 +254,7 @@ export default function CartDrawer({ settings, categories = [] }) {
                           </button>
                           <span
                             className="text-xs font-bold w-4 text-center"
-                            style={{ color: isOutOfStock ? '#a3a3a3' : textColor }}
+                            style={{ color: isOutOfStock ? '#737373' : textColor }}
                           >
                             {item.quantity}
                           </span>
@@ -270,7 +273,11 @@ export default function CartDrawer({ settings, categories = [] }) {
                           <button
                             type="button"
                             onClick={() => deleteFromCart(item.id)}
-                            className="text-rose-500 hover:text-rose-400 ml-1.5 text-xs font-bold"
+                            className={`ml-1.5 text-xs font-bold transition ${
+                              isOutOfStock
+                                ? 'text-neutral-500 hover:text-rose-400'
+                                : 'text-rose-500 hover:text-rose-400'
+                            }`}
                             title="Quitar producto"
                           >
                             🗑
