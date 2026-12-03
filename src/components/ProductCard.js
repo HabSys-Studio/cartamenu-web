@@ -19,7 +19,6 @@ export default function ProductCard({ product, settings, onAddToCart }) {
     if (onAddToCart) onAddToCart()
   }
 
-  // Colores dinámicos de la tarjeta configurados por el administrador
   const cardBg = settings?.cardBgColor || '#171717'
   const cardTitle = settings?.cardTitleColor || '#ededed'
   const cardDesc = settings?.cardDescColor || '#a3a3a3'
@@ -28,38 +27,38 @@ export default function ProductCard({ product, settings, onAddToCart }) {
   const cardBtnText = settings?.cardBtnTextColor || '#0a0a0a'
 
   return (
-    <article 
+    <article
       className="border rounded-xl overflow-hidden flex flex-col justify-between transition shadow-lg group"
       style={{ backgroundColor: cardBg, borderColor: cardBtnBg + '33' }}
     >
       <div>
-        <div className="relative w-full h-48 bg-neutral-950 overflow-hidden">
+        <div className="relative w-full aspect-square bg-neutral-950 overflow-hidden">
           {imageUrl && !imgError ? (
             <Image
               src={imageUrl}
               alt={name}
               fill
-              sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+              sizes="(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 25vw"
               onError={() => setImgError(true)}
               className={`object-cover group-hover:scale-105 transition duration-300 ${
                 !available ? 'opacity-40 grayscale' : ''
               }`}
             />
           ) : (
-            <div className="w-full h-full flex items-center justify-center text-neutral-600 text-xs font-semibold uppercase tracking-wider bg-neutral-900">
+            <div className="w-full h-full flex items-center justify-center text-neutral-600 text-[11px] font-semibold uppercase tracking-wider bg-neutral-900">
               Sin imagen
             </div>
           )}
 
           {!available && (
-            <div className="absolute top-3 right-3 bg-rose-950/90 border border-rose-700 text-rose-300 text-xs font-bold px-2.5 py-1 rounded-md backdrop-blur-md">
+            <div className="absolute top-2 right-2 bg-rose-950/90 border border-rose-700 text-rose-300 text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded-md backdrop-blur-md">
               Agotado
             </div>
           )}
 
           {quantityInCart > 0 && available && (
-            <div 
-              className="absolute top-3 left-3 font-black text-xs px-2.5 py-1 rounded-md shadow-md"
+            <div
+              className="absolute top-2 left-2 font-black text-[10px] sm:text-xs px-2 py-0.5 rounded-md shadow-md"
               style={{ backgroundColor: cardPrice, color: cardBg }}
             >
               {quantityInCart} en carrito
@@ -67,16 +66,16 @@ export default function ProductCard({ product, settings, onAddToCart }) {
           )}
         </div>
 
-        <div className="p-5">
-          <h3 
-            className="text-lg font-bold transition"
+        <div className="p-2.5 sm:p-4 pb-1.5 sm:pb-2">
+          <h3
+            className="text-sm sm:text-base font-bold leading-tight line-clamp-2 transition"
             style={{ color: cardTitle }}
           >
             {name}
           </h3>
           {description && (
-            <p 
-              className="text-sm mt-1.5 line-clamp-2 leading-relaxed"
+            <p
+              className="text-[11px] sm:text-xs mt-1 line-clamp-2 leading-snug"
               style={{ color: cardDesc }}
             >
               {description}
@@ -85,24 +84,25 @@ export default function ProductCard({ product, settings, onAddToCart }) {
         </div>
       </div>
 
-      <div className="p-5 pt-0 flex items-center justify-between mt-2">
-        <span 
-          className="text-xl font-extrabold"
+      <div className="p-2.5 sm:p-4 pt-1 flex flex-wrap items-center justify-between gap-1.5">
+        <span
+          className="text-sm sm:text-lg font-extrabold leading-none"
           style={{ color: cardPrice }}
         >
-          ${price.toLocaleString('es-AR', { minimumFractionDigits: 2 })}
+          ${Number(price || 0).toLocaleString('es-AR', { minimumFractionDigits: 2 })}
         </span>
 
         <button
+          type="button"
           onClick={handleAdd}
           disabled={!available}
-          className="px-4 py-2 rounded-lg text-xs font-bold transition flex items-center gap-1.5 shadow-md active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+          className="px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-lg text-[11px] sm:text-xs font-bold transition flex items-center gap-1 shadow-md active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
           style={{
             backgroundColor: available ? cardBtnBg : '#262626',
             color: available ? cardBtnText : '#737373',
           }}
         >
-          {available ? '+ Agregar' : 'No disponible'}
+          {available ? '+ Agregar' : 'Agotado'}
         </button>
       </div>
     </article>

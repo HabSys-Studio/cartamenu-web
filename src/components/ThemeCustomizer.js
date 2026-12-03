@@ -26,6 +26,8 @@ export default function ThemeCustomizer({ initialSettings, restaurantId }) {
     cardBtnTextColor: initialSettings?.cardBtnTextColor || '#0a0a0a',
     cartBgColor: initialSettings?.cartBgColor || '#171717',
     cartTextColor: initialSettings?.cartTextColor || '#ededed',
+    cartBtnColor: initialSettings?.cartBtnColor || '#f59e0b',
+    cartBtnTextColor: initialSettings?.cartBtnTextColor || '#0a0a0a',
   })
 
   const handleChange = (e) => {
@@ -253,7 +255,7 @@ export default function ThemeCustomizer({ initialSettings, restaurantId }) {
 
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-neutral-300">
-                  Titulo de Producto
+                  Título de Producto
                 </label>
                 <div className="flex items-center gap-3">
                   <input
@@ -275,7 +277,7 @@ export default function ThemeCustomizer({ initialSettings, restaurantId }) {
 
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-neutral-300">
-                  Descripcion de Producto
+                  Descripción de Producto
                 </label>
                 <div className="flex items-center gap-3">
                   <input
@@ -368,7 +370,7 @@ export default function ThemeCustomizer({ initialSettings, restaurantId }) {
             <h3 className="text-xs font-extrabold text-amber-400 uppercase tracking-widest border-b border-neutral-800 pb-2">
               Carrito de compras
             </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-neutral-300">
                   Fondo del carrito
@@ -407,6 +409,50 @@ export default function ThemeCustomizer({ initialSettings, restaurantId }) {
                     type="text"
                     name="cartTextColor"
                     value={settings.cartTextColor}
+                    onChange={handleChange}
+                    className="w-full bg-neutral-900 border border-neutral-700 rounded-lg px-3 py-2 text-xs text-neutral-100 font-mono"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-neutral-300">
+                  Botón del carrito
+                </label>
+                <div className="flex items-center gap-3">
+                  <input
+                    type="color"
+                    name="cartBtnColor"
+                    value={settings.cartBtnColor}
+                    onChange={handleChange}
+                    className="w-10 h-10 rounded-lg bg-transparent cursor-pointer border border-neutral-700"
+                  />
+                  <input
+                    type="text"
+                    name="cartBtnColor"
+                    value={settings.cartBtnColor}
+                    onChange={handleChange}
+                    className="w-full bg-neutral-900 border border-neutral-700 rounded-lg px-3 py-2 text-xs text-neutral-100 font-mono"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-neutral-300">
+                  Texto Botón Carrito
+                </label>
+                <div className="flex items-center gap-3">
+                  <input
+                    type="color"
+                    name="cartBtnTextColor"
+                    value={settings.cartBtnTextColor}
+                    onChange={handleChange}
+                    className="w-10 h-10 rounded-lg bg-transparent cursor-pointer border border-neutral-700"
+                  />
+                  <input
+                    type="text"
+                    name="cartBtnTextColor"
+                    value={settings.cartBtnTextColor}
                     onChange={handleChange}
                     className="w-full bg-neutral-900 border border-neutral-700 rounded-lg px-3 py-2 text-xs text-neutral-100 font-mono"
                   />
