@@ -46,6 +46,7 @@ model Restaurant {
   cardBtnTextColor   String           @default("#0a0a0a")
   cartBgColor        String           @default("#171717")
   cartTextColor      String           @default("#ededed")
+  cartPriceColor     String           @default("#f59e0b")
   cartBtnColor       String           @default("#f59e0b")
   cartBtnTextColor   String           @default("#0a0a0a")
   users              UserRestaurant[]

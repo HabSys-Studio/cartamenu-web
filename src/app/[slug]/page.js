@@ -77,7 +77,7 @@ export default async function RestaurantMenuPage({ params }) {
         <ProductCatalog categories={categories} settings={restaurant} />
       </main>
 
-      <CartDrawer settings={restaurant} />
+      <CartDrawer settings={restaurant} categories={categories} />
     </div>
   )
 }

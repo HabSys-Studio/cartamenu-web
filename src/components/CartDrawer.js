@@ -1,9 +1,9 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { useCartStore } from '@/store/useCartStore'
 
-export default function CartDrawer({ settings }) {
+export default function CartDrawer({ settings, categories = [] }) {
   const [isOpen, setIsOpen] = useState(false)
   const [mounted, setMounted] = useState(false)
   const [customerName, setCustomerName] = useState('')
@@ -17,7 +17,6 @@ export default function CartDrawer({ settings }) {
     removeFromCart,
     deleteFromCart,
     clearCart,
-    getTotalPrice,
     getTotalItems,
   } = useCartStore()
 
@@ -25,13 +24,53 @@ export default function CartDrawer({ settings }) {
     setMounted(true)
   }, [])
 
+  // Mapa actualizado de disponibilidad/precios desde categorías
+  const liveProductsMap = useMemo(() => {
+    const map = new Map()
+    ;(categories || []).forEach((cat) => {
+      ;(cat.products || []).forEach((prod) => {
+        map.set(prod.id, prod)
+      })
+    })
+    return map
+  }, [categories])
+
+  const enrichedCart = useMemo(() => {
+    return (cart || []).map((item) => {
+      const liveProd = liveProductsMap.get(item.id)
+      const isAvailable =
+        typeof liveProd?.available === 'boolean'
+          ? liveProd.available
+          : typeof item.available === 'boolean'
+            ? item.available
+            : true
+
+      const currentPrice =
+        typeof liveProd?.price === 'number'
+          ? liveProd.price
+          : Number(item.price) || 0
+
+      return {
+        ...item,
+        name: liveProd?.name || item.name,
+        price: currentPrice,
+        available: isAvailable,
+      }
+    })
+  }, [cart, liveProductsMap])
+
   if (!mounted) return null
 
   const totalItems = getTotalItems()
-  const totalPrice = getTotalPrice()
+  const availableItems = enrichedCart.filter((item) => item.available)
+  const totalPrice = availableItems.reduce(
+    (acc, item) => acc + (Number(item.price) || 0) * item.quantity,
+    0
+  )
 
   const drawerBg = settings?.cartBgColor || settings?.searchBgColor || '#171717'
   const textColor = settings?.cartTextColor || settings?.cardTitleColor || '#ededed'
+  const priceColor = settings?.cartPriceColor || settings?.cardPriceColor || settings?.menuTitleColor || '#f59e0b'
   const btnColor = settings?.cartBtnColor || settings?.cardBtnColor || '#f59e0b'
   const btnTextColor = settings?.cartBtnTextColor || settings?.cardBtnTextColor || '#0a0a0a'
   const accentColor = settings?.menuTitleColor || '#f59e0b'
@@ -43,7 +82,7 @@ export default function CartDrawer({ settings }) {
   const handleSendOrder = (e) => {
     e.preventDefault()
 
-    if (cart.length === 0) return
+    if (availableItems.length === 0) return
 
     let orderMessage = `🛒 *NUEVO PEDIDO - CARTA MENÚ*\n\n`
     orderMessage += `👤 *Cliente:* ${customerName.trim() || 'No especificado'}\n`
@@ -60,7 +99,7 @@ export default function CartDrawer({ settings }) {
     }\n`
     orderMessage += `\n---\n📝 *DETALLE DEL PEDIDO:*\n`
 
-    cart.forEach((item) => {
+    availableItems.forEach((item) => {
       const itemTotal = (Number(item.price) || 0) * item.quantity
       orderMessage += `• ${item.quantity}x ${item.name} — $${itemTotal.toLocaleString(
         'es-AR',
@@ -98,7 +137,7 @@ export default function CartDrawer({ settings }) {
           >
             <span
               className="text-xs px-2.5 py-1 rounded-full font-bold"
-              style={{ backgroundColor: drawerBg, color: accentColor }}
+              style={{ backgroundColor: drawerBg, color: btnColor }}
             >
               {totalItems}
             </span>
@@ -138,8 +177,8 @@ export default function CartDrawer({ settings }) {
                 </button>
               </div>
 
-              <div className="mt-4 space-y-3 max-h-[34vh] overflow-y-auto pr-1">
-                {cart.length === 0 ? (
+              <div className="mt-4 space-y-3 max-h-[36vh] overflow-y-auto pr-1">
+                {enrichedCart.length === 0 ? (
                   <p
                     className="text-sm italic text-center py-8 opacity-70"
                     style={{ color: textColor }}
@@ -147,62 +186,84 @@ export default function CartDrawer({ settings }) {
                     El carrito está vacío.
                   </p>
                 ) : (
-                  cart.map((item) => {
+                  enrichedCart.map((item) => {
                     const unitPrice = Number(item.price) || 0
                     const subtotal = unitPrice * item.quantity
+                    const isOutOfStock = !item.available
 
                     return (
                       <div
                         key={item.id}
-                        className="border rounded-lg p-3 flex items-center justify-between gap-2"
+                        className={`border rounded-lg p-3 flex items-center justify-between gap-2 transition ${
+                          isOutOfStock ? 'opacity-65 grayscale' : ''
+                        }`}
                         style={{
-                          backgroundColor: itemBg,
-                          borderColor: btnColor + '22',
+                          backgroundColor: isOutOfStock ? '#1f1f1f' : itemBg,
+                          borderColor: isOutOfStock ? '#525252' : btnColor + '22',
                         }}
                       >
                         <div className="min-w-0">
                           <h4
-                            className="text-sm font-bold truncate"
-                            style={{ color: textColor }}
+                            className={`text-sm font-bold truncate ${
+                              isOutOfStock ? 'text-neutral-400' : ''
+                            }`}
+                            style={{ color: isOutOfStock ? '#a3a3a3' : textColor }}
                           >
                             {item.name}
                           </h4>
-                          <p
-                            className="text-xs font-semibold mt-0.5"
-                            style={{ color: accentColor }}
-                          >
-                            ${subtotal.toLocaleString('es-AR', { minimumFractionDigits: 2 })}
-                            {item.quantity > 1 && (
-                              <span
-                                className="text-[11px] font-normal opacity-70 ml-1.5"
-                                style={{ color: textColor }}
-                              >
-                                (${unitPrice.toLocaleString('es-AR')} c/u)
-                              </span>
-                            )}
-                          </p>
+
+                          {isOutOfStock ? (
+                            <span className="inline-block mt-1 bg-rose-950/90 border border-rose-700 text-rose-300 text-[10px] font-bold px-2 py-0.5 rounded-md">
+                              Agotado
+                            </span>
+                          ) : (
+                            <p
+                              className="text-xs font-semibold mt-0.5"
+                              style={{ color: priceColor }}
+                            >
+                              ${subtotal.toLocaleString('es-AR', {
+                                minimumFractionDigits: 2,
+                              })}
+                              {item.quantity > 1 && (
+                                <span
+                                  className="text-[11px] font-normal opacity-70 ml-1.5"
+                                  style={{ color: textColor }}
+                                >
+                                  (${unitPrice.toLocaleString('es-AR')} c/u)
+                                </span>
+                              )}
+                            </p>
+                          )}
                         </div>
 
                         <div className="flex items-center gap-1.5 flex-shrink-0">
                           <button
                             type="button"
+                            disabled={isOutOfStock}
                             onClick={() => removeFromCart(item.id)}
-                            className="w-7 h-7 font-bold rounded flex items-center justify-center text-xs transition"
-                            style={{ backgroundColor: drawerBg, color: textColor }}
+                            className="w-7 h-7 font-bold rounded flex items-center justify-center text-xs transition disabled:opacity-35 disabled:cursor-not-allowed"
+                            style={{
+                              backgroundColor: isOutOfStock ? '#262626' : drawerBg,
+                              color: isOutOfStock ? '#737373' : textColor,
+                            }}
                           >
                             -
                           </button>
                           <span
                             className="text-xs font-bold w-4 text-center"
-                            style={{ color: textColor }}
+                            style={{ color: isOutOfStock ? '#a3a3a3' : textColor }}
                           >
                             {item.quantity}
                           </span>
                           <button
                             type="button"
+                            disabled={isOutOfStock}
                             onClick={() => addToCart(item)}
-                            className="w-7 h-7 font-bold rounded flex items-center justify-center text-xs transition"
-                            style={{ backgroundColor: drawerBg, color: textColor }}
+                            className="w-7 h-7 font-bold rounded flex items-center justify-center text-xs transition disabled:opacity-35 disabled:cursor-not-allowed"
+                            style={{
+                              backgroundColor: isOutOfStock ? '#262626' : drawerBg,
+                              color: isOutOfStock ? '#737373' : textColor,
+                            }}
                           >
                             +
                           </button>
@@ -210,6 +271,7 @@ export default function CartDrawer({ settings }) {
                             type="button"
                             onClick={() => deleteFromCart(item.id)}
                             className="text-rose-500 hover:text-rose-400 ml-1.5 text-xs font-bold"
+                            title="Quitar producto"
                           >
                             🗑
                           </button>
@@ -220,7 +282,7 @@ export default function CartDrawer({ settings }) {
                 )}
               </div>
 
-              {cart.length > 0 && (
+              {availableItems.length > 0 && (
                 <>
                   <div
                     className="mt-4 rounded-xl border p-3.5 flex items-center justify-between"
@@ -240,14 +302,19 @@ export default function CartDrawer({ settings }) {
                         className="text-[11px] opacity-65"
                         style={{ color: textColor }}
                       >
-                        {totalItems} {totalItems === 1 ? 'producto' : 'productos'}
+                        {availableItems.reduce((sum, i) => sum + i.quantity, 0)}{' '}
+                        {availableItems.reduce((sum, i) => sum + i.quantity, 0) === 1
+                          ? 'producto'
+                          : 'productos'}
                       </p>
                     </div>
                     <span
                       className="text-xl font-black"
-                      style={{ color: accentColor }}
+                      style={{ color: priceColor }}
                     >
-                      ${totalPrice.toLocaleString('es-AR', { minimumFractionDigits: 2 })}
+                      ${totalPrice.toLocaleString('es-AR', {
+                        minimumFractionDigits: 2,
+                      })}
                     </span>
                   </div>
 

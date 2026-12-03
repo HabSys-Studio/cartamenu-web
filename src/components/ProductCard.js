@@ -26,6 +26,9 @@ export default function ProductCard({ product, settings, onAddToCart }) {
   const cardBtnBg = settings?.cardBtnColor || '#f59e0b'
   const cardBtnText = settings?.cardBtnTextColor || '#0a0a0a'
 
+  const cartBadgeBg = settings?.cartBtnColor || cardBtnBg
+  const cartBadgeText = settings?.cartBtnTextColor || cardBtnText
+
   return (
     <article
       className="border rounded-xl overflow-hidden flex flex-col justify-between transition shadow-lg group"
@@ -59,7 +62,7 @@ export default function ProductCard({ product, settings, onAddToCart }) {
           {quantityInCart > 0 && available && (
             <div
               className="absolute top-2 left-2 font-black text-[10px] sm:text-xs px-2 py-0.5 rounded-md shadow-md"
-              style={{ backgroundColor: cardPrice, color: cardBg }}
+              style={{ backgroundColor: cartBadgeBg, color: cartBadgeText }}
             >
               {quantityInCart} en carrito
             </div>
