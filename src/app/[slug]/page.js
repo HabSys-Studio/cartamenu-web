@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import ProductCatalog from '@/components/ProductCatalog'
 import CartDrawer from '@/components/CartDrawer'
+import BillSplitterDrawer from '@/components/BillSplitterDrawer'
 import AutoRefresh from '@/components/AutoRefresh'
 import { getRestaurantBySlug } from '@/lib/restaurant'
 
@@ -46,36 +47,33 @@ export default async function RestaurantMenuPage({ params }) {
           borderColor: restaurant.searchBgColor || '#171717',
         }}
       >
-        <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
-          <div>
+        <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between gap-3">
+          <div className="min-w-0">
             <h1
-              className="text-2xl font-black tracking-tight"
+              className="text-2xl font-black tracking-tight truncate"
               style={{ color: restaurant.menuTitleColor || '#f59e0b' }}
             >
               {restaurant.name}
             </h1>
-            <p className="text-xs text-neutral-400">
+            <p className="text-xs text-neutral-400 truncate">
               Menú digital de {restaurant.name}
             </p>
           </div>
 
-          <Link
-            href="/login"
-            className="text-xs font-semibold px-3 py-1.5 rounded-lg transition border"
-            style={{
-              color: restaurant.searchBtnTextColor || '#ededed',
-              borderColor: restaurant.searchBgColor || '#262626',
-              backgroundColor: restaurant.searchBtnColor || '#171717',
-            }}
-          >
-            Acceso Admin ↗
-          </Link>
+          <BillSplitterDrawer settings={restaurant} categories={categories} />
         </div>
       </header>
 
       <main className="max-w-6xl mx-auto px-6 mt-8">
         <ProductCatalog categories={categories} settings={restaurant} />
       </main>
+
+      <footer className="max-w-6xl mx-auto px-6 mt-12 pt-6 border-t border-neutral-800/60 flex items-center justify-between text-xs text-neutral-500">
+        <span>{restaurant.name}</span>
+        <Link href="/login" className="hover:text-neutral-300 transition">
+          Acceso Admin ↗
+        </Link>
+      </footer>
 
       <CartDrawer settings={restaurant} categories={categories} />
     </div>
