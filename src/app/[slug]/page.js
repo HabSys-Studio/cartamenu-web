@@ -37,13 +37,13 @@ export default async function RestaurantMenuPage({ params }) {
   }
 
   return (
-    <div className="min-h-screen pb-20 transition-colors duration-300" style={customStyles}>
+    <div className="min-h-screen pb-20" style={customStyles}>
       <AutoRefresh />
 
       <header
-        className="border-b sticky top-0 z-40 backdrop-blur-md"
+        className="border-b sticky top-0 z-40"
         style={{
-          backgroundColor: `${restaurant.bgColor || '#0a0a0a'}ee`,
+          backgroundColor: restaurant.bgColor || '#0a0a0a',
           borderColor: restaurant.searchBgColor || '#171717',
         }}
       >

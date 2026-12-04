@@ -284,13 +284,25 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
       </div>
 
       {isOpen && (
-        <div className="fixed inset-0 z-50 flex justify-end bg-neutral-950/80 backdrop-blur-sm animate-fadeIn">
+        <div
+          className="fixed inset-0 z-50 flex justify-end bg-neutral-950/80 animate-fadeIn"
+          style={{
+            position: 'fixed',
+            top: 0,
+            right: 0,
+            bottom: 0,
+            left: 0,
+            zIndex: 50,
+          }}
+        >
           <div
-            className="w-full max-w-md border-l h-full flex flex-col justify-between p-6 overflow-y-auto"
+            className="w-full max-w-md border-l flex flex-col justify-between p-6 overflow-y-auto"
             style={{
               backgroundColor: drawerBg,
               color: textColor,
               borderColor: btnColor + '33',
+              height: '100vh',
+              maxHeight: '100dvh',
             }}
           >
             <div className="space-y-5">
