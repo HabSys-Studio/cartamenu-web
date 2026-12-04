@@ -2,13 +2,8 @@
 
 import { useState, useMemo, useEffect } from 'react'
 
-export default function BillSplitterDrawer({
-  settings = {},
-  categories = [],
-  isOpen = false,
-  onClose = () => {},
-  onOpen = () => {},
-}) {
+export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
+  const [isOpen, setIsOpen] = useState(false)
   const [copiedLink, setCopiedLink] = useState(false)
   const [copiedSummary, setCopiedSummary] = useState(false)
 
@@ -276,7 +271,7 @@ export default function BillSplitterDrawer({
 
         <button
           type="button"
-          onClick={onOpen}
+          onClick={() => setIsOpen(true)}
           className="text-xs font-bold px-3.5 py-1.5 rounded-lg transition border active:scale-95"
           style={{
             backgroundColor: btnColor,
@@ -299,7 +294,6 @@ export default function BillSplitterDrawer({
             }}
           >
             <div className="space-y-5">
-              {/* Encabezado igual a Tu Pedido */}
               <div
                 className="flex items-center justify-between pb-4 border-b"
                 style={{ borderColor: textColor + '22' }}
@@ -309,7 +303,7 @@ export default function BillSplitterDrawer({
                 </h2>
                 <button
                   type="button"
-                  onClick={onClose}
+                  onClick={() => setIsOpen(false)}
                   className="font-bold text-xl px-2 transition hover:opacity-70"
                   style={{ color: textColor }}
                 >
@@ -317,7 +311,6 @@ export default function BillSplitterDrawer({
                 </button>
               </div>
 
-              {/* Agregar personas */}
               <div
                 className="rounded-lg border p-3.5 space-y-3"
                 style={{
@@ -389,7 +382,6 @@ export default function BillSplitterDrawer({
                 )}
               </div>
 
-              {/* Agregar productos de la cuenta */}
               <div
                 className="rounded-lg border p-3.5 space-y-3"
                 style={{
@@ -473,7 +465,6 @@ export default function BillSplitterDrawer({
                 </form>
               </div>
 
-              {/* Lista de productos y asignación por persona */}
               {billItems.length > 0 && (
                 <div className="space-y-3">
                   {billItems.map((item) => {
@@ -592,7 +583,6 @@ export default function BillSplitterDrawer({
                 </div>
               )}
 
-              {/* Resumen por persona y total */}
               {(people.length > 0 || billItems.length > 0) && (
                 <div
                   className="rounded-xl border p-3.5 space-y-2"
