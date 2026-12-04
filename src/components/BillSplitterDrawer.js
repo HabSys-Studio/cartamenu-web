@@ -2,19 +2,17 @@
 
 import { useState, useMemo, useEffect } from 'react'
 
-const DEFAULT_PEOPLE = ['A', 'B', 'C', 'D']
-
-export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
-  const [isOpen, setIsOpen] = useState(false)
+export default function BillSplitterDrawer({
+  settings = {},
+  categories = [],
+  isOpen = false,
+  onClose = () => {},
+  onOpen = () => {},
+}) {
   const [copiedLink, setCopiedLink] = useState(false)
   const [copiedSummary, setCopiedSummary] = useState(false)
 
-  const [people, setPeople] = useState(() =>
-    DEFAULT_PEOPLE.map((name, idx) => ({
-      id: `person-${idx + 1}`,
-      name,
-    }))
-  )
+  const [people, setPeople] = useState([])
   const [newPersonName, setNewPersonName] = useState('')
 
   const [billItems, setBillItems] = useState([])
@@ -85,12 +83,11 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
   const handleAddPerson = (e) => {
     e.preventDefault()
     const cleanName = newPersonName.trim()
-    const nextLetter = String.fromCharCode(65 + (people.length % 26))
-    const finalName = cleanName || `Persona ${nextLetter}`
+    if (!cleanName) return
 
     const newPerson = {
       id: `person-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      name: finalName,
+      name: cleanName,
     }
 
     setPeople((prev) => [...prev, newPerson])
@@ -104,16 +101,12 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
   }
 
   const handleRemovePerson = (id) => {
-    if (people.length <= 1) return
     setPeople((prev) => prev.filter((person) => person.id !== id))
     setBillItems((prev) =>
-      prev.map((item) => {
-        const remaining = item.assignedIds.filter((pid) => pid !== id)
-        return {
-          ...item,
-          assignedIds: remaining,
-        }
-      })
+      prev.map((item) => ({
+        ...item,
+        assignedIds: item.assignedIds.filter((pid) => pid !== id),
+      }))
     )
   }
 
@@ -283,7 +276,7 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
 
         <button
           type="button"
-          onClick={() => setIsOpen(true)}
+          onClick={onOpen}
           className="text-xs font-bold px-3.5 py-1.5 rounded-lg transition border active:scale-95"
           style={{
             backgroundColor: btnColor,
@@ -298,30 +291,25 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
       {isOpen && (
         <div className="fixed inset-0 z-50 flex justify-end bg-neutral-950/80 backdrop-blur-sm animate-fadeIn">
           <div
-            className="w-full max-w-lg border-l h-full flex flex-col justify-between p-6 overflow-y-auto"
+            className="w-full max-w-md border-l h-full flex flex-col justify-between p-6 overflow-y-auto"
             style={{
               backgroundColor: drawerBg,
               color: textColor,
               borderColor: btnColor + '33',
             }}
           >
-            <div className="space-y-6">
-              {/* Encabezado */}
+            <div className="space-y-5">
+              {/* Encabezado igual a Tu Pedido */}
               <div
                 className="flex items-center justify-between pb-4 border-b"
                 style={{ borderColor: textColor + '22' }}
               >
-                <div>
-                  <h2 className="text-xl font-bold" style={{ color: accentColor }}>
-                    Hacer Cuentas
-                  </h2>
-                  <p className="text-xs opacity-75 mt-0.5" style={{ color: textColor }}>
-                    Cargá consumos, anotá quiénes comparten la mesa y dividí el total.
-                  </p>
-                </div>
+                <h2 className="text-xl font-bold" style={{ color: accentColor }}>
+                  Hacer Cuentas
+                </h2>
                 <button
                   type="button"
-                  onClick={() => setIsOpen(false)}
+                  onClick={onClose}
                   className="font-bold text-xl px-2 transition hover:opacity-70"
                   style={{ color: textColor }}
                 >
@@ -329,69 +317,28 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
                 </button>
               </div>
 
-              {/* 1. Personas en la mesa */}
+              {/* Agregar personas */}
               <div
-                className="rounded-xl border p-4 space-y-3"
+                className="rounded-lg border p-3.5 space-y-3"
                 style={{
                   backgroundColor: itemBg,
-                  borderColor: btnColor + '33',
+                  borderColor: btnColor + '22',
                 }}
               >
-                <div className="flex items-center justify-between">
-                  <h3
-                    className="text-xs font-extrabold uppercase tracking-wider"
-                    style={{ color: accentColor }}
-                  >
-                    1. Personas en la mesa ({people.length})
-                  </h3>
-                </div>
+                <label
+                  className="block text-xs font-semibold"
+                  style={{ color: textColor }}
+                >
+                  Agregar personas
+                </label>
 
-                <div className="grid grid-cols-2 gap-2">
-                  {people.map((person, index) => (
-                    <div
-                      key={person.id}
-                      className="flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5"
-                      style={{
-                        backgroundColor: drawerBg,
-                        borderColor: textColor + '22',
-                      }}
-                    >
-                      <span
-                        className="text-[10px] font-black px-1.5 py-0.5 rounded"
-                        style={{ backgroundColor: btnColor, color: btnTextColor }}
-                      >
-                        {String.fromCharCode(65 + (index % 26))}
-                      </span>
-                      <input
-                        type="text"
-                        value={person.name}
-                        onChange={(e) => handleRenamePerson(person.id, e.target.value)}
-                        placeholder={`Persona ${index + 1}`}
-                        className="w-full bg-transparent text-xs font-semibold focus:outline-none min-w-0"
-                        style={{ color: textColor }}
-                      />
-                      {people.length > 1 && (
-                        <button
-                          type="button"
-                          onClick={() => handleRemovePerson(person.id)}
-                          className="text-xs opacity-60 hover:opacity-100 px-1"
-                          style={{ color: textColor }}
-                          title="Quitar persona"
-                        >
-                          ✕
-                        </button>
-                      )}
-                    </div>
-                  ))}
-                </div>
-
-                <form onSubmit={handleAddPerson} className="flex gap-2 pt-1">
+                <form onSubmit={handleAddPerson} className="flex gap-2">
                   <input
                     type="text"
                     value={newPersonName}
                     onChange={(e) => setNewPersonName(e.target.value)}
-                    placeholder="Agregar persona (ej: E o Lucas)..."
-                    className="flex-1 border rounded-lg px-3 py-2 text-xs focus:outline-none"
+                    placeholder="Nombre de la persona..."
+                    className="flex-1 border rounded-lg p-2.5 text-xs focus:outline-none min-w-0"
                     style={{
                       backgroundColor: drawerBg,
                       borderColor: btnColor + '44',
@@ -400,35 +347,69 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
                   />
                   <button
                     type="submit"
-                    className="px-3.5 py-2 rounded-lg text-xs font-bold transition active:scale-95 whitespace-nowrap"
+                    className="px-4 py-2.5 rounded-lg text-xs font-bold transition active:scale-95 whitespace-nowrap"
                     style={{ backgroundColor: btnColor, color: btnTextColor }}
                   >
-                    + Persona
+                    + Agregar
                   </button>
                 </form>
+
+                {people.length > 0 && (
+                  <div className="space-y-2 pt-1">
+                    {people.map((person, index) => (
+                      <div
+                        key={person.id}
+                        className="flex items-center justify-between gap-2 rounded-lg border px-3 py-2"
+                        style={{
+                          backgroundColor: drawerBg,
+                          borderColor: textColor + '22',
+                        }}
+                      >
+                        <input
+                          type="text"
+                          value={person.name}
+                          onChange={(e) =>
+                            handleRenamePerson(person.id, e.target.value)
+                          }
+                          placeholder={`Persona ${index + 1}`}
+                          className="w-full bg-transparent text-xs font-bold focus:outline-none min-w-0"
+                          style={{ color: textColor }}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleRemovePerson(person.id)}
+                          className="text-rose-500 hover:text-rose-400 text-xs font-bold px-1"
+                          title="Quitar persona"
+                        >
+                          ✕
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
 
-              {/* 2. Agregar productos de la cuenta */}
+              {/* Agregar productos de la cuenta */}
               <div
-                className="rounded-xl border p-4 space-y-3"
+                className="rounded-lg border p-3.5 space-y-3"
                 style={{
                   backgroundColor: itemBg,
-                  borderColor: btnColor + '33',
+                  borderColor: btnColor + '22',
                 }}
               >
-                <h3
-                  className="text-xs font-extrabold uppercase tracking-wider"
-                  style={{ color: accentColor }}
+                <label
+                  className="block text-xs font-semibold"
+                  style={{ color: textColor }}
                 >
-                  2. Agregar productos de la cuenta
-                </h3>
+                  Productos de la cuenta
+                </label>
 
                 {catalogProducts.length > 0 && (
                   <div className="flex gap-2">
                     <select
                       value={selectedCatalogProductId}
                       onChange={(e) => setSelectedCatalogProductId(e.target.value)}
-                      className="flex-1 border rounded-lg px-3 py-2 text-xs focus:outline-none min-w-0"
+                      className="flex-1 border rounded-lg p-2.5 text-xs focus:outline-none min-w-0"
                       style={{
                         backgroundColor: drawerBg,
                         borderColor: btnColor + '44',
@@ -444,7 +425,7 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
                     <button
                       type="button"
                       onClick={handleAddFromCatalog}
-                      className="px-3.5 py-2 rounded-lg text-xs font-bold transition active:scale-95 whitespace-nowrap"
+                      className="px-3.5 py-2.5 rounded-lg text-xs font-bold transition active:scale-95 whitespace-nowrap"
                       style={{ backgroundColor: btnColor, color: btnTextColor }}
                     >
                       + Sumar
@@ -457,8 +438,8 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
                     type="text"
                     value={customItemName}
                     onChange={(e) => setCustomItemName(e.target.value)}
-                    placeholder="Otro consumo o propina..."
-                    className="flex-1 border rounded-lg px-3 py-2 text-xs focus:outline-none min-w-0"
+                    placeholder="Otro consumo..."
+                    className="flex-1 border rounded-lg p-2.5 text-xs focus:outline-none min-w-0"
                     style={{
                       backgroundColor: drawerBg,
                       borderColor: btnColor + '44',
@@ -472,7 +453,7 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
                     value={customItemPrice}
                     onChange={(e) => setCustomItemPrice(e.target.value)}
                     placeholder="$"
-                    className="w-24 border rounded-lg px-2.5 py-2 text-xs focus:outline-none"
+                    className="w-24 border rounded-lg p-2.5 text-xs focus:outline-none"
                     style={{
                       backgroundColor: drawerBg,
                       borderColor: btnColor + '44',
@@ -481,7 +462,7 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
                   />
                   <button
                     type="submit"
-                    className="px-3 py-2 rounded-lg text-xs font-bold border transition active:scale-95"
+                    className="px-3.5 py-2.5 rounded-lg text-xs font-bold border transition active:scale-95"
                     style={{
                       borderColor: btnColor,
                       color: textColor,
@@ -492,120 +473,95 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
                 </form>
               </div>
 
-              {/* 3. Asignación de consumos por persona */}
-              <div className="space-y-3">
-                <h3
-                  className="text-xs font-extrabold uppercase tracking-wider"
-                  style={{ color: accentColor }}
-                >
-                  3. Destinar cada producto a quién lo consumió
-                </h3>
+              {/* Lista de productos y asignación por persona */}
+              {billItems.length > 0 && (
+                <div className="space-y-3">
+                  {billItems.map((item) => {
+                    const lineTotal =
+                      (Number(item.price) || 0) * (Number(item.quantity) || 1)
+                    const assignedCount = item.assignedIds.length
+                    const splitValue =
+                      assignedCount > 0 ? lineTotal / assignedCount : 0
 
-                {billItems.length === 0 ? (
-                  <p
-                    className="text-xs italic text-center py-6 rounded-xl border opacity-75"
-                    style={{
-                      backgroundColor: itemBg,
-                      borderColor: textColor + '22',
-                      color: textColor,
-                    }}
-                  >
-                    Agregá los productos que figuran en la cuenta para repartirlos.
-                  </p>
-                ) : (
-                  <div className="space-y-3">
-                    {billItems.map((item) => {
-                      const lineTotal =
-                        (Number(item.price) || 0) * (Number(item.quantity) || 1)
-                      const assignedCount = item.assignedIds.length
-                      const splitValue =
-                        assignedCount > 0 ? lineTotal / assignedCount : 0
-
-                      return (
-                        <div
-                          key={item.id}
-                          className="rounded-xl border p-3.5 space-y-2.5"
-                          style={{
-                            backgroundColor: itemBg,
-                            borderColor: btnColor + '33',
-                          }}
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <div className="min-w-0">
-                              <p
-                                className="text-sm font-bold truncate"
-                                style={{ color: textColor }}
-                              >
-                                {item.name}
-                              </p>
-                              <p
-                                className="text-xs font-semibold"
-                                style={{ color: priceColor }}
-                              >
-                                ${lineTotal.toLocaleString('es-AR', {
-                                  minimumFractionDigits: 2,
-                                })}
-                                {assignedCount > 0 && (
-                                  <span
-                                    className="text-[11px] font-normal opacity-75 ml-1.5"
-                                    style={{ color: textColor }}
-                                  >
-                                    (${splitValue.toLocaleString('es-AR', {
-                                      minimumFractionDigits: 2,
-                                      maximumFractionDigits: 2,
-                                    })}{' '}
-                                    c/u entre {assignedCount})
-                                  </span>
-                                )}
-                              </p>
-                            </div>
-
-                            <div className="flex items-center gap-1.5 flex-shrink-0">
-                              <button
-                                type="button"
-                                onClick={() => handleChangeQuantity(item.id, -1)}
-                                className="w-6 h-6 rounded font-bold text-xs flex items-center justify-center"
-                                style={{
-                                  backgroundColor: drawerBg,
-                                  color: textColor,
-                                }}
-                              >
-                                -
-                              </button>
-                              <span
-                                className="text-xs font-bold w-4 text-center"
-                                style={{ color: textColor }}
-                              >
-                                {item.quantity}
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => handleChangeQuantity(item.id, 1)}
-                                className="w-6 h-6 rounded font-bold text-xs flex items-center justify-center"
-                                style={{
-                                  backgroundColor: drawerBg,
-                                  color: textColor,
-                                }}
-                              >
-                                +
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handleRemoveBillItem(item.id)}
-                                className="text-rose-500 hover:text-rose-400 ml-1 text-xs font-bold"
-                                title="Eliminar consumo"
-                              >
-                                🗑
-                              </button>
-                            </div>
+                    return (
+                      <div
+                        key={item.id}
+                        className="border rounded-lg p-3 space-y-2.5"
+                        style={{
+                          backgroundColor: itemBg,
+                          borderColor: btnColor + '22',
+                        }}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="min-w-0">
+                            <h4
+                              className="text-sm font-bold truncate"
+                              style={{ color: textColor }}
+                            >
+                              {item.name}
+                            </h4>
+                            <p
+                              className="text-xs font-semibold mt-0.5"
+                              style={{ color: priceColor }}
+                            >
+                              ${lineTotal.toLocaleString('es-AR', {
+                                minimumFractionDigits: 2,
+                              })}
+                              {assignedCount > 0 && (
+                                <span
+                                  className="text-[11px] font-normal opacity-70 ml-1.5"
+                                  style={{ color: textColor }}
+                                >
+                                  (${splitValue.toLocaleString('es-AR', {
+                                    minimumFractionDigits: 2,
+                                    maximumFractionDigits: 2,
+                                  })}{' '}
+                                  c/u)
+                                </span>
+                              )}
+                            </p>
                           </div>
 
+                          <div className="flex items-center gap-1.5 flex-shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => handleChangeQuantity(item.id, -1)}
+                              className="w-7 h-7 font-bold rounded flex items-center justify-center text-xs transition"
+                              style={{ backgroundColor: drawerBg, color: textColor }}
+                            >
+                              -
+                            </button>
+                            <span
+                              className="text-xs font-bold w-4 text-center"
+                              style={{ color: textColor }}
+                            >
+                              {item.quantity}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => handleChangeQuantity(item.id, 1)}
+                              className="w-7 h-7 font-bold rounded flex items-center justify-center text-xs transition"
+                              style={{ backgroundColor: drawerBg, color: textColor }}
+                            >
+                              +
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveBillItem(item.id)}
+                              className="text-rose-500 hover:text-rose-400 ml-1.5 text-xs font-bold"
+                              title="Quitar producto"
+                            >
+                              🗑
+                            </button>
+                          </div>
+                        </div>
+
+                        {people.length > 0 && (
                           <div className="flex flex-wrap gap-1.5 pt-1">
                             {people.map((person, idx) => {
                               const active = item.assignedIds.includes(person.id)
                               const label =
-                                person.name.trim() ||
-                                String.fromCharCode(65 + (idx % 26))
+                                person.name.trim() || `Persona ${idx + 1}`
 
                               return (
                                 <button
@@ -629,29 +585,22 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
                               )
                             })}
                           </div>
-                        </div>
-                      )
-                    })}
-                  </div>
-                )}
-              </div>
+                        )}
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
 
-              {/* 4. Monto a pagar por persona */}
-              <div
-                className="rounded-xl border p-4 space-y-2.5"
-                style={{
-                  backgroundColor: itemBg,
-                  borderColor: btnColor + '44',
-                }}
-              >
-                <h3
-                  className="text-xs font-extrabold uppercase tracking-wider"
-                  style={{ color: accentColor }}
+              {/* Resumen por persona y total */}
+              {(people.length > 0 || billItems.length > 0) && (
+                <div
+                  className="rounded-xl border p-3.5 space-y-2"
+                  style={{
+                    backgroundColor: itemBg,
+                    borderColor: btnColor + '44',
+                  }}
                 >
-                  4. Cuánto paga cada persona
-                </h3>
-
-                <div className="space-y-2">
                   {people.map((person, idx) => {
                     const displayName =
                       person.name.trim() || `Persona ${idx + 1}`
@@ -660,7 +609,7 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
                     return (
                       <div
                         key={person.id}
-                        className="flex items-center justify-between py-1.5 border-b last:border-b-0"
+                        className="flex items-center justify-between py-1 border-b last:border-b-0"
                         style={{ borderColor: textColor + '15' }}
                       >
                         <span
@@ -681,52 +630,54 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
                       </div>
                     )
                   })}
-                </div>
 
-                {totalsByPerson.unassignedTotal > 0 && (
-                  <p className="text-[11px] text-rose-400 pt-1">
-                    Hay ${totalsByPerson.unassignedTotal.toLocaleString('es-AR', {
-                      minimumFractionDigits: 2,
-                    })}{' '}
-                    sin asignar a ninguna persona.
-                  </p>
-                )}
+                  {totalsByPerson.unassignedTotal > 0 && (
+                    <p className="text-[11px] text-rose-400 pt-1">
+                      Sin asignar: $
+                      {totalsByPerson.unassignedTotal.toLocaleString('es-AR', {
+                        minimumFractionDigits: 2,
+                      })}
+                    </p>
+                  )}
 
-                <div
-                  className="pt-3 mt-2 border-t flex items-center justify-between"
-                  style={{ borderColor: textColor + '22' }}
-                >
-                  <span
-                    className="text-xs font-extrabold uppercase tracking-wider"
-                    style={{ color: textColor }}
+                  <div
+                    className="pt-2.5 mt-1 border-t flex items-center justify-between"
+                    style={{ borderColor: textColor + '22' }}
                   >
-                    Total de la cuenta
-                  </span>
-                  <span
-                    className="text-xl font-black"
-                    style={{ color: priceColor }}
-                  >
-                    ${grandTotal.toLocaleString('es-AR', {
-                      minimumFractionDigits: 2,
-                    })}
-                  </span>
+                    <div>
+                      <p
+                        className="text-xs font-bold uppercase tracking-wider opacity-80"
+                        style={{ color: textColor }}
+                      >
+                        Total a pagar
+                      </p>
+                    </div>
+                    <span
+                      className="text-xl font-black"
+                      style={{ color: priceColor }}
+                    >
+                      ${grandTotal.toLocaleString('es-AR', {
+                        minimumFractionDigits: 2,
+                      })}
+                    </span>
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
 
-            <div className="pt-5 space-y-2">
-              <button
-                type="button"
-                onClick={handleCopySummary}
-                className="w-full py-3 rounded-xl font-black text-xs transition shadow-lg active:scale-95"
-                style={{ backgroundColor: btnColor, color: btnTextColor }}
-              >
-                {copiedSummary
-                  ? '✓ Resumen copiado para enviar'
-                  : 'Copiar resumen de división'}
-              </button>
+            {billItems.length > 0 && (
+              <div className="pt-4 space-y-2">
+                <button
+                  type="button"
+                  onClick={handleCopySummary}
+                  className="w-full py-3 rounded-xl font-black text-xs transition shadow-lg active:scale-95"
+                  style={{ backgroundColor: btnColor, color: btnTextColor }}
+                >
+                  {copiedSummary
+                    ? '✓ Resumen copiado'
+                    : 'Copiar resumen de división'}
+                </button>
 
-              {billItems.length > 0 && (
                 <button
                   type="button"
                   onClick={() => setBillItems([])}
@@ -738,8 +689,8 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
                 >
                   Limpiar consumos
                 </button>
-              )}
-            </div>
+              </div>
+            )}
           </div>
         </div>
       )}

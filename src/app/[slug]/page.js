@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import ProductCatalog from '@/components/ProductCatalog'
 import CartDrawer from '@/components/CartDrawer'
-import BillSplitterDrawer from '@/components/BillSplitterDrawer'
+import BillSplitterSection from '@/components/BillSplitterSection'
 import AutoRefresh from '@/components/AutoRefresh'
 import { getRestaurantBySlug } from '@/lib/restaurant'
 
@@ -40,29 +40,7 @@ export default async function RestaurantMenuPage({ params }) {
     <div className="min-h-screen pb-20 transition-colors duration-300" style={customStyles}>
       <AutoRefresh />
 
-      <header
-        className="border-b sticky top-0 z-40 backdrop-blur-md"
-        style={{
-          backgroundColor: `${restaurant.bgColor || '#0a0a0a'}ee`,
-          borderColor: restaurant.searchBgColor || '#171717',
-        }}
-      >
-        <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <h1
-              className="text-2xl font-black tracking-tight truncate"
-              style={{ color: restaurant.menuTitleColor || '#f59e0b' }}
-            >
-              {restaurant.name}
-            </h1>
-            <p className="text-xs text-neutral-400 truncate">
-              Menú digital de {restaurant.name}
-            </p>
-          </div>
-
-          <BillSplitterDrawer settings={restaurant} categories={categories} />
-        </div>
-      </header>
+      <BillSplitterSection restaurant={restaurant} categories={categories} />
 
       <main className="max-w-6xl mx-auto px-6 mt-8">
         <ProductCatalog categories={categories} settings={restaurant} />
