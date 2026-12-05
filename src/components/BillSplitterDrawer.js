@@ -2,8 +2,32 @@
 
 import { useState, useMemo, useEffect } from 'react'
 
+function formatMoneyAR(value, includeDecimalsForFractions = true) {
+  const num = Number(value) || 0
+  const rounded = Math.round(num * 100) / 100
+  const hasDecimals = Math.abs(rounded % 1) > 0.00001
+
+  if (!includeDecimalsForFractions || !hasDecimals) {
+    return Math.round(rounded).toLocaleString('es-AR', {
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0,
+    })
+  }
+
+  return rounded.toLocaleString('es-AR', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  })
+}
+
 export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
+  const storageKey = useMemo(() => {
+    const identifier = settings?.slug || settings?.id || settings?.name || 'menu'
+    return `cartamenu_bill_splitter_v1_${String(identifier).toLowerCase()}`
+  }, [settings?.slug, settings?.id, settings?.name])
+
   const [isOpen, setIsOpen] = useState(false)
+  const [hydrated, setHydrated] = useState(false)
   const [copiedLink, setCopiedLink] = useState(false)
   const [copiedSummary, setCopiedSummary] = useState(false)
 
@@ -30,6 +54,60 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
 
   // Estado individual por participante: { [personId]: { search, selectedProductId, qty, items: [{ productId, quantity }] } }
   const [personAssignments, setPersonAssignments] = useState({})
+
+  // Cargar estado persistido al iniciar
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    try {
+      const raw = window.localStorage.getItem(storageKey)
+      if (raw) {
+        const parsed = JSON.parse(raw)
+        if (Array.isArray(parsed.people)) setPeople(parsed.people)
+        if (parsed.paidByPersonId && typeof parsed.paidByPersonId === 'object') {
+          setPaidByPersonId(parsed.paidByPersonId)
+        }
+        if (Array.isArray(parsed.accountProducts)) {
+          setAccountProducts(parsed.accountProducts)
+        }
+        if (Array.isArray(parsed.extraItems)) setExtraItems(parsed.extraItems)
+        if (
+          parsed.personAssignments &&
+          typeof parsed.personAssignments === 'object'
+        ) {
+          setPersonAssignments(parsed.personAssignments)
+        }
+      }
+    } catch (err) {
+      console.error('Error al cargar cuenta guardada:', err)
+    } finally {
+      setHydrated(true)
+    }
+  }, [storageKey])
+
+  // Guardar cambios automáticamente en localStorage
+  useEffect(() => {
+    if (!hydrated || typeof window === 'undefined') return
+    try {
+      const payload = {
+        people,
+        paidByPersonId,
+        accountProducts,
+        extraItems,
+        personAssignments,
+      }
+      window.localStorage.setItem(storageKey, JSON.stringify(payload))
+    } catch (err) {
+      console.error('Error al guardar cuenta en localStorage:', err)
+    }
+  }, [
+    hydrated,
+    storageKey,
+    people,
+    paidByPersonId,
+    accountProducts,
+    extraItems,
+    personAssignments,
+  ])
 
   const drawerBg = settings?.cartBgColor || settings?.searchBgColor || '#171717'
   const textColor = settings?.cartTextColor || settings?.cardTitleColor || '#ededed'
@@ -271,7 +349,6 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
     setCustomItemPrice('')
   }
 
-  // Unidades ya asignadas por TODOS los participantes para un producto de la cuenta
   const getTotalAssignedAcrossPeople = (accountProductId) => {
     let totalUsed = 0
     people.forEach((p) => {
@@ -284,7 +361,6 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
     return totalUsed
   }
 
-  // Stock restante libre en la cuenta para un producto dado
   const getRemainingStock = (accountProduct) => {
     const totalInAccount = Number(accountProduct.quantity) || 0
     const usedTotal = getTotalAssignedAcrossPeople(accountProduct.id)
@@ -450,7 +526,6 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
       map[p.id] = 0
     })
 
-    // 1. Productos individuales asignados a cada participante
     people.forEach((person) => {
       const pItems = personAssignments[person.id]?.items || []
       pItems.forEach((pItem) => {
@@ -462,7 +537,6 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
       })
     })
 
-    // 2. Otros consumos (gastos extras) divididos entre quienes lo activen
     extraItems.forEach((extra) => {
       const extraTotal =
         (Number(extra.price) || 0) * (Number(extra.quantity) || 1)
@@ -530,25 +604,64 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
     }, 0)
   }, [people, paidByPersonId, totalsByPerson])
 
+  const allPeoplePaid = useMemo(() => {
+    return (
+      people.length > 0 && people.every((person) => Boolean(paidByPersonId[person.id]))
+    )
+  }, [people, paidByPersonId])
+
   const handleCopySummary = async () => {
-    const lines = [
-      `🧾 *HACER CUENTAS — ${settings?.name || 'CARTA MENÚ'}*`,
-      '',
-      ...people.map((person, idx) => {
-        const displayName = person.name.trim() || `Participante ${idx + 1}`
-        const amount = totalsByPerson[person.id] || 0
-        const paidTag = paidByPersonId[person.id] ? ' ✅ (Abonó)' : ''
-        return `• *${displayName}:* $${amount.toLocaleString('es-AR', {
-          minimumFractionDigits: 2,
-          maximumFractionDigits: 2,
-        })}${paidTag}`
-      }),
-      '',
-      `💰 *Total a pagar:* $${grandTotal.toLocaleString('es-AR', {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-      })}`,
-    ]
+    const lines = [`🧾 *HACER CUENTAS — ${settings?.name || 'CARTA MENÚ'}*`]
+
+    people.forEach((person, idx) => {
+      const displayName = person.name.trim() || `Participante ${idx + 1}`
+      const amount = totalsByPerson[person.id] || 0
+      const isPaid = Boolean(paidByPersonId[person.id])
+
+      lines.push('')
+      lines.push(`*${displayName}:*`)
+
+      const pItems = personAssignments[person.id]?.items || []
+      pItems.forEach((pItem) => {
+        const accProd = accountProducts.find((a) => a.id === pItem.productId)
+        if (!accProd) return
+        const unitPrice = Number(accProd.price) || 0
+        const qty = Number(pItem.quantity) || 1
+        const lineTotal = unitPrice * qty
+
+        lines.push(
+          `- $${formatMoneyAR(lineTotal)} - ${accProd.name} (x${qty}) - c/u $${formatMoneyAR(unitPrice)}`
+        )
+      })
+
+      extraItems.forEach((extra) => {
+        const activeIds = (extra.assignedIds || []).filter((id) =>
+          people.some((p) => p.id === id)
+        )
+        if (!activeIds.includes(person.id)) return
+        const extraTotal =
+          (Number(extra.price) || 0) * (Number(extra.quantity) || 1)
+        const share = extraTotal / activeIds.length
+        const qtyLabel = Number(extra.quantity) > 1 ? ` (x${extra.quantity})` : ''
+        const splitLabel =
+          activeIds.length > 1 ? ` [dividido entre ${activeIds.length}]` : ''
+
+        lines.push(
+          `- $${formatMoneyAR(share)} - ${extra.name}${qtyLabel}${splitLabel} - c/u $${formatMoneyAR(extra.price)}`
+        )
+      })
+
+      const paidSuffix = isPaid ? ' ✅ (Abonó)' : ''
+      lines.push(`- _*$${formatMoneyAR(amount)} Total*_${paidSuffix}`)
+    })
+
+    lines.push('')
+    lines.push(`💰 *Total a pagar:* $${formatMoneyAR(grandTotal)}`)
+
+    if (allPeoplePaid) {
+      lines.push('')
+      lines.push('💪🤝🎉🙌 ¡Todos abonaron su parte! ¡Qué gran equipo!')
+    }
 
     try {
       await navigator.clipboard.writeText(lines.join('\n'))
@@ -556,6 +669,21 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
       setTimeout(() => setCopiedSummary(false), 2200)
     } catch (err) {
       console.error('Error al copiar resumen:', err)
+    }
+  }
+
+  const handleResetAllBill = () => {
+    setPeople([])
+    setPaidByPersonId({})
+    setAccountProducts([])
+    setExtraItems([])
+    setPersonAssignments({})
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.removeItem(storageKey)
+      } catch (err) {
+        console.error('Error al limpiar cuenta guardada:', err)
+      }
     }
   }
 
@@ -784,7 +912,7 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
                         ) : (
                           filteredCatalogProducts.map((prod) => (
                             <option key={prod.id} value={prod.id}>
-                              {prod.name} — ${prod.price.toLocaleString('es-AR')}
+                              {prod.name} — ${formatMoneyAR(prod.price)}
                             </option>
                           ))
                         )}
@@ -903,24 +1031,15 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
                                 style={{ color: priceColor }}
                               >
                                 $
-                                {(
+                                {formatMoneyAR(
                                   Number(accItem.price) *
-                                  Number(accItem.quantity)
-                                ).toLocaleString('es-AR', {
-                                  minimumFractionDigits: 2,
-                                })}{' '}
+                                    Number(accItem.quantity)
+                                )}{' '}
                                 <span
                                   className="font-normal opacity-75"
                                   style={{ color: textColor }}
                                 >
-                                  ($
-                                  {Number(accItem.price).toLocaleString(
-                                    'es-AR',
-                                    {
-                                      minimumFractionDigits: 2,
-                                    }
-                                  )}{' '}
-                                  c/u)
+                                  (${formatMoneyAR(accItem.price)} c/u)
                                 </span>
                               </p>
                             </div>
@@ -1042,7 +1161,6 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
                       items: [],
                     }
 
-                    // Productos con stock restante en la cuenta para este participante
                     const availableProductsForPerson = accountProducts
                       .map((accProd) => {
                         const remaining = getRemainingStock(accProd)
@@ -1145,7 +1263,7 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
                                 availableProductsForPerson.map((prod) => (
                                   <option key={prod.id} value={prod.id}>
                                     {prod.name} (Disp: {prod.remainingStock}) — $
-                                    {prod.price.toLocaleString('es-AR')}
+                                    {formatMoneyAR(prod.price)}
                                   </option>
                                 ))
                               )}
@@ -1268,17 +1386,12 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
                                       className="text-[11px] font-semibold mt-0.5"
                                       style={{ color: priceColor }}
                                     >
-                                      ${subtotal.toLocaleString('es-AR', {
-                                        minimumFractionDigits: 2,
-                                      })}{' '}
+                                      ${formatMoneyAR(subtotal)}{' '}
                                       <span
                                         className="font-normal opacity-75"
                                         style={{ color: textColor }}
                                       >
-                                        (${unitPrice.toLocaleString('es-AR', {
-                                          minimumFractionDigits: 2,
-                                        })}{' '}
-                                        c/u)
+                                        (${formatMoneyAR(unitPrice)} c/u)
                                       </span>
                                     </p>
                                   </div>
@@ -1396,22 +1509,15 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
                                     }}
                                   >
                                     <div>
-                                      {extra.name} — $
-                                      {unitPrice.toLocaleString('es-AR', {
-                                        minimumFractionDigits: 2,
-                                      })}{' '}
+                                      {extra.name} — ${formatMoneyAR(unitPrice)}{' '}
                                       c/u
                                       {qty > 1 &&
-                                        ` (Total: $${extraTotal.toLocaleString('es-AR', { minimumFractionDigits: 2 })})`}
+                                        ` (Total: $${formatMoneyAR(extraTotal)})`}
                                     </div>
                                     {count > 0 && (
                                       <div className="text-[10px] font-extrabold mt-0.5">
                                         [{namesBracket}] • $
-                                        {splitShare.toLocaleString('es-AR', {
-                                          minimumFractionDigits: 2,
-                                          maximumFractionDigits: 2,
-                                        })}{' '}
-                                        c/u
+                                        {formatMoneyAR(splitShare)} c/u
                                       </div>
                                     )}
                                   </button>
@@ -1452,10 +1558,7 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
                               className="text-sm font-black"
                               style={{ color: priceColor }}
                             >
-                              ${personTotal.toLocaleString('es-AR', {
-                                minimumFractionDigits: 2,
-                                maximumFractionDigits: 2,
-                              })}
+                              ${formatMoneyAR(personTotal)}
                             </span>
                           </div>
                         </div>
@@ -1501,10 +1604,7 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
                           className="text-sm font-black"
                           style={{ color: priceColor }}
                         >
-                          ${personAmount.toLocaleString('es-AR', {
-                            minimumFractionDigits: 2,
-                            maximumFractionDigits: 2,
-                          })}
+                          ${formatMoneyAR(personAmount)}
                         </span>
                       </div>
                     )
@@ -1517,10 +1617,7 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
                     >
                       <span className="opacity-80">Abonado hasta ahora:</span>
                       <span className="font-bold text-emerald-400">
-                        ${paidTotal.toLocaleString('es-AR', {
-                          minimumFractionDigits: 2,
-                          maximumFractionDigits: 2,
-                        })}
+                        ${formatMoneyAR(paidTotal)}
                       </span>
                     </div>
                   )}
@@ -1541,10 +1638,7 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
                         color: remainingToAssign > 0 ? '#f87171' : '#4ade80',
                       }}
                     >
-                      ${remainingToAssign.toLocaleString('es-AR', {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2,
-                      })}
+                      ${formatMoneyAR(remainingToAssign)}
                     </span>
                   </div>
 
@@ -1564,9 +1658,7 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
                       className="text-xl font-black"
                       style={{ color: priceColor }}
                     >
-                      ${grandTotal.toLocaleString('es-AR', {
-                        minimumFractionDigits: 2,
-                      })}
+                      ${formatMoneyAR(grandTotal)}
                     </span>
                   </div>
                 </div>
@@ -1588,19 +1680,14 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
 
                 <button
                   type="button"
-                  onClick={() => {
-                    setAccountProducts([])
-                    setExtraItems([])
-                    setPersonAssignments({})
-                    setPaidByPersonId({})
-                  }}
+                  onClick={handleResetAllBill}
                   className="w-full py-2 rounded-xl font-bold text-xs border transition opacity-80 hover:opacity-100"
                   style={{
                     borderColor: textColor + '22',
                     color: textColor,
                   }}
                 >
-                  Limpiar consumos
+                  Limpiar consumos y cuenta
                 </button>
               </div>
             )}
