@@ -23,7 +23,7 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
   const [showAccountProductsDropdown, setShowAccountProductsDropdown] =
     useState(false)
 
-  // Otros consumos (gastos extras compartibles, ej: Propina)
+  // Otros consumos (gastos extras compartibles, ej: Propina o producto compartido)
   const [extraItems, setExtraItems] = useState([])
   const [customItemName, setCustomItemName] = useState('')
   const [customItemPrice, setCustomItemPrice] = useState('')
@@ -481,6 +481,35 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
     return productsSum + extrasSum
   }, [accountProducts, extraItems])
 
+  const assignedTotal = useMemo(() => {
+    const individualSum = people.reduce((sum, person) => {
+      const pItems = personAssignments[person.id]?.items || []
+      const personProductsSum = pItems.reduce((acc, pItem) => {
+        const accProd = accountProducts.find((a) => a.id === pItem.productId)
+        if (!accProd) return acc
+        return (
+          acc + (Number(accProd.price) || 0) * (Number(pItem.quantity) || 0)
+        )
+      }, 0)
+      return sum + personProductsSum
+    }, 0)
+
+    const activeExtrasSum = extraItems.reduce((sum, extra) => {
+      const extraTotal =
+        (Number(extra.price) || 0) * (Number(extra.quantity) || 1)
+      const activeCount = (extra.assignedIds || []).filter((id) =>
+        people.some((p) => p.id === id)
+      ).length
+      return activeCount > 0 ? sum + extraTotal : sum
+    }, 0)
+
+    return individualSum + activeExtrasSum
+  }, [people, personAssignments, accountProducts, extraItems])
+
+  const remainingToAssign = useMemo(() => {
+    return Math.max(0, grandTotal - assignedTotal)
+  }, [grandTotal, assignedTotal])
+
   const paidTotal = useMemo(() => {
     return people.reduce((sum, p) => {
       if (!paidByPersonId[p.id]) return sum
@@ -640,9 +669,7 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
                     className="w-full px-3 py-2.5 text-xs font-bold flex items-center justify-between transition"
                     style={{ color: textColor }}
                   >
-                    <span>
-                      Participantes ({people.length})
-                    </span>
+                    <span>Participantes ({people.length})</span>
                     <span>{showPeopleDropdown ? '▲' : '▼'}</span>
                   </button>
 
@@ -975,6 +1002,15 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
                     +
                   </button>
                 </form>
+
+                <p
+                  className="text-[11px] leading-relaxed opacity-75 pt-0.5"
+                  style={{ color: textColor }}
+                >
+                  (*En caso de compartir el gasto de uno o mas productos,
+                  agregarlo aquí manualmente, para que se pudiera realizar el
+                  cálculo correspondiente.)
+                </p>
               </div>
 
               {/* 3. Bloques por Participante */}
@@ -1410,7 +1446,7 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
                 </div>
               )}
 
-              {/* Resumen final por persona y total a pagar */}
+              {/* Resumen final por persona, resto por repartir y total a pagar */}
               {(people.length > 0 || grandTotal > 0) && (
                 <div
                   className="rounded-xl border p-3.5 space-y-2"
@@ -1469,6 +1505,29 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
                       </span>
                     </div>
                   )}
+
+                  <div
+                    className="pt-2 border-t flex items-center justify-between text-xs"
+                    style={{
+                      borderColor: textColor + '18',
+                      color: textColor,
+                    }}
+                  >
+                    <span className="font-bold uppercase tracking-wider opacity-80">
+                      Resto por repartir
+                    </span>
+                    <span
+                      className="font-black"
+                      style={{
+                        color: remainingToAssign > 0 ? '#f87171' : '#4ade80',
+                      }}
+                    >
+                      ${remainingToAssign.toLocaleString('es-AR', {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                      })}
+                    </span>
+                  </div>
 
                   <div
                     className="pt-2.5 mt-1 border-t flex items-center justify-between"
