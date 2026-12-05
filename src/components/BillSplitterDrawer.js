@@ -7,15 +7,29 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
   const [copiedLink, setCopiedLink] = useState(false)
   const [copiedSummary, setCopiedSummary] = useState(false)
 
+  // Participantes
   const [people, setPeople] = useState([])
   const [newPersonName, setNewPersonName] = useState('')
+  const [showPeopleDropdown, setShowPeopleDropdown] = useState(false)
   const [paidByPersonId, setPaidByPersonId] = useState({})
 
-  const [billItems, setBillItems] = useState([])
+  // Catálogo y búsqueda para "Productos de la cuenta:"
   const [productSearch, setProductSearch] = useState('')
   const [selectedCatalogProductId, setSelectedCatalogProductId] = useState('')
+  const [catalogAddQty, setCatalogAddQty] = useState(1)
+
+  // Productos precargados en la mesa
+  const [accountProducts, setAccountProducts] = useState([])
+  const [showAccountProductsDropdown, setShowAccountProductsDropdown] =
+    useState(false)
+
+  // Otros consumos (gastos extras compartibles, ej: Propina)
+  const [extraItems, setExtraItems] = useState([])
   const [customItemName, setCustomItemName] = useState('')
   const [customItemPrice, setCustomItemPrice] = useState('')
+
+  // Estado individual por participante: { [personId]: { search, selectedProductId, qty, items: [{ productId, quantity }] } }
+  const [personAssignments, setPersonAssignments] = useState({})
 
   const drawerBg = settings?.cartBgColor || settings?.searchBgColor || '#171717'
   const textColor = settings?.cartTextColor || settings?.cardTitleColor || '#ededed'
@@ -65,13 +79,20 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
       setSelectedCatalogProductId('')
       return
     }
-    const stillExists = filteredCatalogProducts.some(
+    const exists = filteredCatalogProducts.some(
       (p) => p.id === selectedCatalogProductId
     )
-    if (!stillExists) {
+    if (!exists) {
       setSelectedCatalogProductId(filteredCatalogProducts[0].id)
     }
   }, [filteredCatalogProducts, selectedCatalogProductId])
+
+  const totalAccountUnits = useMemo(() => {
+    return accountProducts.reduce(
+      (sum, item) => sum + (Number(item.quantity) || 0),
+      0
+    )
+  }, [accountProducts])
 
   const handleShareLink = async () => {
     const shareUrl =
@@ -101,12 +122,17 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
     const cleanName = newPersonName.trim()
     if (!cleanName) return
 
-    const newPerson = {
-      id: `person-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      name: cleanName,
-    }
-
-    setPeople((prev) => [...prev, newPerson])
+    const id = `person-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`
+    setPeople((prev) => [...prev, { id, name: cleanName }])
+    setPersonAssignments((prev) => ({
+      ...prev,
+      [id]: {
+        search: '',
+        selectedProductId: accountProducts[0]?.id || '',
+        qty: 1,
+        items: [],
+      },
+    }))
     setNewPersonName('')
   }
 
@@ -123,10 +149,15 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
       delete copy[id]
       return copy
     })
-    setBillItems((prev) =>
-      prev.map((item) => ({
-        ...item,
-        assignedIds: item.assignedIds.filter((pid) => pid !== id),
+    setPersonAssignments((prev) => {
+      const copy = { ...prev }
+      delete copy[id]
+      return copy
+    })
+    setExtraItems((prev) =>
+      prev.map((extra) => ({
+        ...extra,
+        assignedIds: (extra.assignedIds || []).filter((pid) => pid !== id),
       }))
     )
   }
@@ -138,17 +169,84 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
     }))
   }
 
-  const addBillEntry = (name, price) => {
-    const numericPrice = Number(price)
-    if (!name.trim() || Number.isNaN(numericPrice) || numericPrice <= 0) return
+  const handleAddCatalogToAccount = () => {
+    const prod = filteredCatalogProducts.find(
+      (p) => p.id === selectedCatalogProductId
+    )
+    if (!prod) return
+    const qtyToAdd = Math.max(1, Number(catalogAddQty) || 1)
 
-    setBillItems((prev) => {
+    setAccountProducts((prev) => {
       const existingIdx = prev.findIndex(
-        (entry) =>
-          entry.name.toLowerCase() === name.trim().toLowerCase() &&
-          Number(entry.price) === numericPrice
+        (item) =>
+          item.name.toLowerCase() === prod.name.toLowerCase() &&
+          Number(item.price) === Number(prod.price)
       )
+      if (existingIdx > -1) {
+        const updated = [...prev]
+        updated[existingIdx] = {
+          ...updated[existingIdx],
+          quantity: updated[existingIdx].quantity + qtyToAdd,
+        }
+        return updated
+      }
+      return [
+        ...prev,
+        {
+          id: `acc-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          name: prod.name,
+          description: prod.description || '',
+          price: Number(prod.price) || 0,
+          quantity: qtyToAdd,
+        },
+      ]
+    })
 
+    setCatalogAddQty(1)
+  }
+
+  const handleChangeAccountProductQty = (accountProductId, delta) => {
+    setAccountProducts((prev) =>
+      prev
+        .map((item) => {
+          if (item.id !== accountProductId) return item
+          const nextQty = item.quantity + delta
+          return nextQty > 0 ? { ...item, quantity: nextQty } : null
+        })
+        .filter(Boolean)
+    )
+  }
+
+  const handleRemoveAccountProduct = (accountProductId) => {
+    setAccountProducts((prev) =>
+      prev.filter((item) => item.id !== accountProductId)
+    )
+    setPersonAssignments((prev) => {
+      const next = {}
+      Object.entries(prev).forEach(([pid, data]) => {
+        next[pid] = {
+          ...data,
+          items: (data.items || []).filter(
+            (it) => it.productId !== accountProductId
+          ),
+        }
+      })
+      return next
+    })
+  }
+
+  const handleAddExtraItem = (e) => {
+    e.preventDefault()
+    if (!customItemName.trim() || !customItemPrice) return
+    const normalizedPrice = Number(String(customItemPrice).replace(',', '.'))
+    if (Number.isNaN(normalizedPrice) || normalizedPrice <= 0) return
+
+    setExtraItems((prev) => {
+      const existingIdx = prev.findIndex(
+        (ex) =>
+          ex.name.toLowerCase() === customItemName.trim().toLowerCase() &&
+          Number(ex.price) === normalizedPrice
+      )
       if (existingIdx > -1) {
         const updated = [...prev]
         updated[existingIdx] = {
@@ -157,66 +255,177 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
         }
         return updated
       }
-
       return [
         ...prev,
         {
-          id: `bill-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-          name: name.trim(),
-          price: numericPrice,
+          id: `extra-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          name: customItemName.trim(),
+          price: normalizedPrice,
           quantity: 1,
           assignedIds: [],
         },
       ]
     })
-  }
 
-  const handleAddFromCatalog = () => {
-    const prod = filteredCatalogProducts.find(
-      (p) => p.id === selectedCatalogProductId
-    )
-    if (!prod) return
-    addBillEntry(prod.name, prod.price)
-  }
-
-  const handleAddCustomItem = (e) => {
-    e.preventDefault()
-    if (!customItemName.trim() || !customItemPrice) return
-    const normalizedPrice = Number(String(customItemPrice).replace(',', '.'))
-    if (Number.isNaN(normalizedPrice) || normalizedPrice <= 0) return
-
-    addBillEntry(customItemName.trim(), normalizedPrice)
     setCustomItemName('')
     setCustomItemPrice('')
   }
 
-  const handleChangeQuantity = (itemId, delta) => {
-    setBillItems((prev) =>
-      prev
-        .map((item) => {
-          if (item.id !== itemId) return item
-          const nextQty = item.quantity + delta
-          return nextQty > 0 ? { ...item, quantity: nextQty } : null
+  // Unidades ya asignadas por otros participantes para cada producto de la cuenta
+  const getAssignedByOthers = (accountProductId, currentPersonId) => {
+    let usedByOthers = 0
+    people.forEach((p) => {
+      if (p.id === currentPersonId) return
+      const pItems = personAssignments[p.id]?.items || []
+      const match = pItems.find((it) => it.productId === accountProductId)
+      if (match) {
+        usedByOthers += Number(match.quantity) || 0
+      }
+    })
+    return usedByOthers
+  }
+
+  const getAvailableForPerson = (accountProduct, currentPersonId) => {
+    const totalInAccount = Number(accountProduct.quantity) || 0
+    const usedByOthers = getAssignedByOthers(accountProduct.id, currentPersonId)
+    return Math.max(0, totalInAccount - usedByOthers)
+  }
+
+  const updatePersonField = (personId, patch) => {
+    setPersonAssignments((prev) => {
+      const current = prev[personId] || {
+        search: '',
+        selectedProductId: '',
+        qty: 1,
+        items: [],
+      }
+      return {
+        ...prev,
+        [personId]: {
+          ...current,
+          ...patch,
+        },
+      }
+    })
+  }
+
+  const handleAssignProductToPerson = (personId, availableProductsForPerson) => {
+    const pState = personAssignments[personId] || {
+      search: '',
+      selectedProductId: '',
+      qty: 1,
+      items: [],
+    }
+    const prod = availableProductsForPerson.find(
+      (p) => p.id === pState.selectedProductId
+    )
+    if (!prod || prod.remainingForPerson <= 0) return
+
+    const qtyToAssign = Math.min(
+      prod.remainingForPerson,
+      Math.max(1, Number(pState.qty) || 1)
+    )
+
+    setPersonAssignments((prev) => {
+      const current = prev[personId] || {
+        search: '',
+        selectedProductId: '',
+        qty: 1,
+        items: [],
+      }
+      const existingIdx = (current.items || []).findIndex(
+        (it) => it.productId === prod.id
+      )
+      const nextItems = [...(current.items || [])]
+
+      if (existingIdx > -1) {
+        const currentQty = Number(nextItems[existingIdx].quantity) || 0
+        const maxAllowed = currentQty + prod.remainingForPerson
+        nextItems[existingIdx] = {
+          ...nextItems[existingIdx],
+          quantity: Math.min(maxAllowed, currentQty + qtyToAssign),
+        }
+      } else {
+        nextItems.push({
+          productId: prod.id,
+          quantity: qtyToAssign,
+        })
+      }
+
+      return {
+        ...prev,
+        [personId]: {
+          ...current,
+          items: nextItems,
+          qty: 1,
+        },
+      }
+    })
+  }
+
+  const handleChangePersonItemQty = (personId, productId, delta) => {
+    const accProd = accountProducts.find((p) => p.id === productId)
+    if (!accProd) return
+    const usedByOthers = getAssignedByOthers(productId, personId)
+    const maxForThisPerson = Math.max(
+      0,
+      (Number(accProd.quantity) || 0) - usedByOthers
+    )
+
+    setPersonAssignments((prev) => {
+      const current = prev[personId]
+      if (!current) return prev
+
+      const nextItems = (current.items || [])
+        .map((it) => {
+          if (it.productId !== productId) return it
+          const nextQty = (Number(it.quantity) || 0) + delta
+          if (nextQty <= 0) return null
+          return {
+            ...it,
+            quantity: Math.min(maxForThisPerson, nextQty),
+          }
         })
         .filter(Boolean)
-    )
+
+      return {
+        ...prev,
+        [personId]: {
+          ...current,
+          items: nextItems,
+        },
+      }
+    })
   }
 
-  const handleRemoveBillItem = (itemId) => {
-    setBillItems((prev) => prev.filter((item) => item.id !== itemId))
+  const handleRemovePersonItem = (personId, productId) => {
+    setPersonAssignments((prev) => {
+      const current = prev[personId]
+      if (!current) return prev
+      return {
+        ...prev,
+        [personId]: {
+          ...current,
+          items: (current.items || []).filter(
+            (it) => it.productId !== productId
+          ),
+        },
+      }
+    })
   }
 
-  const togglePersonAssignment = (itemId, personId) => {
-    setBillItems((prev) =>
-      prev.map((item) => {
-        if (item.id !== itemId) return item
-        const exists = item.assignedIds.includes(personId)
-        const nextAssigned = exists
-          ? item.assignedIds.filter((id) => id !== personId)
-          : [...item.assignedIds, personId]
+  const toggleExtraForPerson = (extraId, personId) => {
+    setExtraItems((prev) =>
+      prev.map((extra) => {
+        if (extra.id !== extraId) return extra
+        const currentIds = extra.assignedIds || []
+        const exists = currentIds.includes(personId)
+        const nextIds = exists
+          ? currentIds.filter((id) => id !== personId)
+          : [...currentIds, personId]
         return {
-          ...item,
-          assignedIds: nextAssigned,
+          ...extra,
+          assignedIds: nextIds,
         }
       })
     )
@@ -228,39 +437,54 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
       map[p.id] = 0
     })
 
-    let unassignedTotal = 0
-
-    billItems.forEach((item) => {
-      const lineTotal = (Number(item.price) || 0) * (Number(item.quantity) || 1)
-      const validAssigned = (item.assignedIds || []).filter((id) =>
-        people.some((p) => p.id === id)
-      )
-
-      if (validAssigned.length === 0) {
-        unassignedTotal += lineTotal
-        return
-      }
-
-      const share = lineTotal / validAssigned.length
-      validAssigned.forEach((personId) => {
-        map[personId] = (map[personId] || 0) + share
+    // 1. Productos individuales asignados a cada participante
+    people.forEach((person) => {
+      const pItems = personAssignments[person.id]?.items || []
+      pItems.forEach((pItem) => {
+        const accProd = accountProducts.find((a) => a.id === pItem.productId)
+        if (!accProd) return
+        const unitPrice = Number(accProd.price) || 0
+        const qty = Number(pItem.quantity) || 0
+        map[person.id] = (map[person.id] || 0) + unitPrice * qty
       })
     })
 
-    return { map, unassignedTotal }
-  }, [people, billItems])
+    // 2. Otros consumos (gastos extras) divididos entre quienes lo activen
+    extraItems.forEach((extra) => {
+      const extraTotal =
+        (Number(extra.price) || 0) * (Number(extra.quantity) || 1)
+      const activeIds = (extra.assignedIds || []).filter((id) =>
+        people.some((p) => p.id === id)
+      )
+      if (activeIds.length > 0) {
+        const share = extraTotal / activeIds.length
+        activeIds.forEach((pid) => {
+          map[pid] = (map[pid] || 0) + share
+        })
+      }
+    })
+
+    return map
+  }, [people, personAssignments, accountProducts, extraItems])
 
   const grandTotal = useMemo(() => {
-    return billItems.reduce(
-      (sum, item) => sum + (Number(item.price) || 0) * (Number(item.quantity) || 1),
+    const productsSum = accountProducts.reduce(
+      (sum, item) =>
+        sum + (Number(item.price) || 0) * (Number(item.quantity) || 0),
       0
     )
-  }, [billItems])
+    const extrasSum = extraItems.reduce(
+      (sum, item) =>
+        sum + (Number(item.price) || 0) * (Number(item.quantity) || 1),
+      0
+    )
+    return productsSum + extrasSum
+  }, [accountProducts, extraItems])
 
   const paidTotal = useMemo(() => {
     return people.reduce((sum, p) => {
       if (!paidByPersonId[p.id]) return sum
-      return sum + (totalsByPerson.map[p.id] || 0)
+      return sum + (totalsByPerson[p.id] || 0)
     }, 0)
   }, [people, paidByPersonId, totalsByPerson])
 
@@ -270,7 +494,7 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
       '',
       ...people.map((person, idx) => {
         const displayName = person.name.trim() || `Participante ${idx + 1}`
-        const amount = totalsByPerson.map[person.id] || 0
+        const amount = totalsByPerson[person.id] || 0
         const paidTag = paidByPersonId[person.id] ? ' ✅ (Abonó)' : ''
         return `• *${displayName}:* $${amount.toLocaleString('es-AR', {
           minimumFractionDigits: 2,
@@ -365,7 +589,7 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
                 </button>
               </div>
 
-              {/* Participantes: */}
+              {/* 1. Participantes: */}
               <div
                 className="rounded-lg border p-3.5 space-y-3"
                 style={{
@@ -402,42 +626,75 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
                   </button>
                 </form>
 
-                {people.length > 0 && (
-                  <div className="space-y-2 pt-1">
-                    {people.map((person, index) => (
-                      <div
-                        key={person.id}
-                        className="flex items-center justify-between gap-2 rounded-lg border px-3 py-2"
-                        style={{
-                          backgroundColor: drawerBg,
-                          borderColor: textColor + '22',
-                        }}
-                      >
-                        <input
-                          type="text"
-                          value={person.name}
-                          onChange={(e) =>
-                            handleRenamePerson(person.id, e.target.value)
-                          }
-                          placeholder={`Participante ${index + 1}`}
-                          className="w-full bg-transparent text-xs font-bold focus:outline-none min-w-0"
+                {/* Botón desplegable Participantes */}
+                <div
+                  className="rounded-lg border overflow-hidden"
+                  style={{
+                    backgroundColor: drawerBg,
+                    borderColor: textColor + '22',
+                  }}
+                >
+                  <button
+                    type="button"
+                    onClick={() => setShowPeopleDropdown((prev) => !prev)}
+                    className="w-full px-3 py-2.5 text-xs font-bold flex items-center justify-between transition"
+                    style={{ color: textColor }}
+                  >
+                    <span>
+                      Participantes ({people.length})
+                    </span>
+                    <span>{showPeopleDropdown ? '▲' : '▼'}</span>
+                  </button>
+
+                  {showPeopleDropdown && (
+                    <div
+                      className="p-2.5 border-t space-y-2"
+                      style={{ borderColor: textColor + '18' }}
+                    >
+                      {people.length === 0 ? (
+                        <p
+                          className="text-[11px] italic opacity-70"
                           style={{ color: textColor }}
-                        />
-                        <button
-                          type="button"
-                          onClick={() => handleRemovePerson(person.id)}
-                          className="text-rose-500 hover:text-rose-400 text-xs font-bold px-1"
-                          title="Quitar participante"
                         >
-                          ✕
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
+                          Todavía no agregaste participantes.
+                        </p>
+                      ) : (
+                        people.map((person, index) => (
+                          <div
+                            key={person.id}
+                            className="flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5"
+                            style={{
+                              backgroundColor: itemBg,
+                              borderColor: textColor + '18',
+                            }}
+                          >
+                            <input
+                              type="text"
+                              value={person.name}
+                              onChange={(e) =>
+                                handleRenamePerson(person.id, e.target.value)
+                              }
+                              placeholder={`Participante ${index + 1}`}
+                              className="w-full bg-transparent text-xs font-semibold focus:outline-none min-w-0"
+                              style={{ color: textColor }}
+                            />
+                            <button
+                              type="button"
+                              onClick={() => handleRemovePerson(person.id)}
+                              className="text-rose-500 hover:text-rose-400 text-xs font-bold px-1"
+                              title="Quitar participante"
+                            >
+                              ✕
+                            </button>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  )}
+                </div>
               </div>
 
-              {/* Productos de la cuenta: */}
+              {/* 2. Productos de la cuenta: */}
               <div
                 className="rounded-lg border p-3.5 space-y-3"
                 style={{
@@ -467,12 +724,14 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
                       }}
                     />
 
-                    <div className="flex gap-2">
+                    {/* Cuadro de resultados de la búsqueda + cantidad + agregar */}
+                    <div className="flex items-center gap-2">
                       <select
                         value={selectedCatalogProductId}
-                        onChange={(e) =>
+                        onChange={(e) => {
                           setSelectedCatalogProductId(e.target.value)
-                        }
+                          setCatalogAddQty(1)
+                        }}
                         className="flex-1 border rounded-lg p-2.5 text-xs focus:outline-none min-w-0"
                         style={{
                           backgroundColor: drawerBg,
@@ -481,7 +740,7 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
                         }}
                       >
                         {filteredCatalogProducts.length === 0 ? (
-                          <option value="">Sin coincidencias</option>
+                          <option value="">Sin resultados</option>
                         ) : (
                           filteredCatalogProducts.map((prod) => (
                             <option key={prod.id} value={prod.id}>
@@ -490,11 +749,56 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
                           ))
                         )}
                       </select>
+
+                      <div
+                        className="flex items-center gap-1 rounded-lg border px-1.5 py-1 flex-shrink-0"
+                        style={{
+                          backgroundColor: drawerBg,
+                          borderColor: textColor + '22',
+                        }}
+                      >
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setCatalogAddQty((prev) => Math.max(1, prev - 1))
+                          }
+                          className="w-6 h-6 font-bold rounded flex items-center justify-center text-xs"
+                          style={{ color: textColor }}
+                        >
+                          -
+                        </button>
+                        <span
+                          className="text-xs font-bold w-4 text-center"
+                          style={{ color: textColor }}
+                        >
+                          {catalogAddQty}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setCatalogAddQty((prev) => prev + 1)}
+                          className="w-6 h-6 font-bold rounded flex items-center justify-center text-xs"
+                          style={{ color: textColor }}
+                        >
+                          +
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setProductSearch('')
+                            setCatalogAddQty(1)
+                          }}
+                          className="text-rose-500 hover:text-rose-400 text-xs font-bold px-0.5"
+                          title="Limpiar selección"
+                        >
+                          🗑
+                        </button>
+                      </div>
+
                       <button
                         type="button"
-                        onClick={handleAddFromCatalog}
+                        onClick={handleAddCatalogToAccount}
                         disabled={filteredCatalogProducts.length === 0}
-                        className="px-3.5 py-2.5 rounded-lg text-xs font-bold transition active:scale-95 whitespace-nowrap disabled:opacity-40"
+                        className="px-3 py-2.5 rounded-lg text-xs font-bold transition active:scale-95 whitespace-nowrap disabled:opacity-40"
                         style={{ backgroundColor: btnColor, color: btnTextColor }}
                       >
                         + Sumar
@@ -503,7 +807,137 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
                   </div>
                 )}
 
-                <form onSubmit={handleAddCustomItem} className="flex gap-2">
+                {/* Desplegable Total de productos consumidos */}
+                <div
+                  className="rounded-lg border overflow-hidden"
+                  style={{
+                    backgroundColor: drawerBg,
+                    borderColor: textColor + '22',
+                  }}
+                >
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setShowAccountProductsDropdown((prev) => !prev)
+                    }
+                    className="w-full px-3 py-2.5 text-xs font-bold flex items-center justify-between transition"
+                    style={{ color: textColor }}
+                  >
+                    <span>
+                      Total de productos consumidos ({totalAccountUnits})
+                    </span>
+                    <span>{showAccountProductsDropdown ? '▲' : '▼'}</span>
+                  </button>
+
+                  {showAccountProductsDropdown && (
+                    <div
+                      className="p-2.5 border-t space-y-2"
+                      style={{ borderColor: textColor + '18' }}
+                    >
+                      {accountProducts.length === 0 ? (
+                        <p
+                          className="text-[11px] italic opacity-70"
+                          style={{ color: textColor }}
+                        >
+                          Aún no sumaste productos a la cuenta.
+                        </p>
+                      ) : (
+                        accountProducts.map((accItem) => (
+                          <div
+                            key={accItem.id}
+                            className="flex items-center justify-between gap-2 rounded-lg border px-2.5 py-2"
+                            style={{
+                              backgroundColor: itemBg,
+                              borderColor: textColor + '18',
+                            }}
+                          >
+                            <div className="min-w-0">
+                              <p
+                                className="text-xs font-bold truncate"
+                                style={{ color: textColor }}
+                              >
+                                {accItem.name}
+                              </p>
+                              <p
+                                className="text-[11px] font-semibold"
+                                style={{ color: priceColor }}
+                              >
+                                $
+                                {(
+                                  Number(accItem.price) *
+                                  Number(accItem.quantity)
+                                ).toLocaleString('es-AR', {
+                                  minimumFractionDigits: 2,
+                                })}{' '}
+                                <span
+                                  className="font-normal opacity-75"
+                                  style={{ color: textColor }}
+                                >
+                                  ($
+                                  {Number(accItem.price).toLocaleString(
+                                    'es-AR',
+                                    {
+                                      minimumFractionDigits: 2,
+                                    }
+                                  )}{' '}
+                                  c/u)
+                                </span>
+                              </p>
+                            </div>
+
+                            <div className="flex items-center gap-1 flex-shrink-0">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleChangeAccountProductQty(accItem.id, -1)
+                                }
+                                className="w-6 h-6 font-bold rounded flex items-center justify-center text-xs"
+                                style={{
+                                  backgroundColor: drawerBg,
+                                  color: textColor,
+                                }}
+                              >
+                                -
+                              </button>
+                              <span
+                                className="text-xs font-bold w-4 text-center"
+                                style={{ color: textColor }}
+                              >
+                                {accItem.quantity}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleChangeAccountProductQty(accItem.id, 1)
+                                }
+                                className="w-6 h-6 font-bold rounded flex items-center justify-center text-xs"
+                                style={{
+                                  backgroundColor: drawerBg,
+                                  color: textColor,
+                                }}
+                              >
+                                +
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleRemoveAccountProduct(accItem.id)
+                                }
+                                className="text-rose-500 hover:text-rose-400 ml-1 text-xs font-bold"
+                                title="Quitar producto de la cuenta"
+                              >
+                                🗑
+                              </button>
+                            </div>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                {/* Otro consumo (Ej: Propina) */}
+                <form onSubmit={handleAddExtraItem} className="flex gap-2">
                   <input
                     type="text"
                     value={customItemName}
@@ -543,14 +977,56 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
                 </form>
               </div>
 
-              {/* Bloques principales por Participante */}
+              {/* 3. Bloques por Participante */}
               {people.length > 0 && (
                 <div className="space-y-3.5">
                   {people.map((person, index) => {
                     const displayName =
                       person.name.trim() || `Participante ${index + 1}`
                     const isPaid = Boolean(paidByPersonId[person.id])
-                    const personTotal = totalsByPerson.map[person.id] || 0
+                    const personTotal = totalsByPerson[person.id] || 0
+
+                    const pState = personAssignments[person.id] || {
+                      search: '',
+                      selectedProductId: '',
+                      qty: 1,
+                      items: [],
+                    }
+
+                    // Productos disponibles para este participante descontando lo ya asignado por otros
+                    const availableProductsForPerson = accountProducts
+                      .map((accProd) => {
+                        const remaining = getAvailableForPerson(
+                          accProd,
+                          person.id
+                        )
+                        return {
+                          ...accProd,
+                          remainingForPerson: remaining,
+                        }
+                      })
+                      .filter((p) => {
+                        if (p.remainingForPerson <= 0) return false
+                        const q = (pState.search || '').trim().toLowerCase()
+                        if (!q) return true
+                        return (
+                          p.name.toLowerCase().includes(q) ||
+                          (p.description || '').toLowerCase().includes(q)
+                        )
+                      })
+
+                    const activeSelectedProd =
+                      availableProductsForPerson.find(
+                        (p) => p.id === pState.selectedProductId
+                      ) || availableProductsForPerson[0]
+
+                    const maxSelectableQty = activeSelectedProd
+                      ? activeSelectedProd.remainingForPerson
+                      : 1
+                    const currentPickQty = Math.min(
+                      Math.max(1, Number(pState.qty) || 1),
+                      Math.max(1, maxSelectableQty)
+                    )
 
                     return (
                       <div
@@ -560,140 +1036,222 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
                         }`}
                         style={{
                           backgroundColor: itemBg,
-                          borderColor: isPaid
-                            ? '#22c55e66'
-                            : btnColor + '33',
+                          borderColor: isPaid ? '#22c55e66' : btnColor + '33',
                         }}
                       >
                         <div
                           className="flex items-center justify-between gap-2 pb-2 border-b"
                           style={{ borderColor: textColor + '18' }}
                         >
-                          <div className="flex items-center gap-2 min-w-0">
-                            <h3
-                              className="text-sm font-extrabold truncate"
-                              style={{ color: accentColor }}
+                          <h3
+                            className="text-sm font-extrabold truncate"
+                            style={{ color: accentColor }}
+                          >
+                            {displayName}
+                          </h3>
+                          {isPaid && (
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-950/80 text-emerald-300 border border-emerald-700/60">
+                              Abonó
+                            </span>
+                          )}
+                        </div>
+
+                        {/* Buscador/selector de productos precargados + cantidad + sumar */}
+                        <div className="space-y-2">
+                          <input
+                            type="text"
+                            value={pState.search || ''}
+                            onChange={(e) =>
+                              updatePersonField(person.id, {
+                                search: e.target.value,
+                              })
+                            }
+                            placeholder="Buscar productos..."
+                            className="w-full border rounded-lg px-3 py-2 text-xs focus:outline-none"
+                            style={{
+                              backgroundColor: drawerBg,
+                              borderColor: btnColor + '44',
+                              color: textColor,
+                            }}
+                          />
+
+                          <div className="flex items-center gap-2">
+                            <select
+                              value={activeSelectedProd?.id || ''}
+                              onChange={(e) =>
+                                updatePersonField(person.id, {
+                                  selectedProductId: e.target.value,
+                                  qty: 1,
+                                })
+                              }
+                              className="flex-1 border rounded-lg p-2 text-xs focus:outline-none min-w-0"
+                              style={{
+                                backgroundColor: drawerBg,
+                                borderColor: btnColor + '44',
+                                color: textColor,
+                              }}
                             >
-                              {displayName}
-                            </h3>
-                            {isPaid && (
-                              <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-950/80 text-emerald-300 border border-emerald-700/60">
-                                Abonó
+                              {availableProductsForPerson.length === 0 ? (
+                                <option value="">
+                                  Sin productos disponibles
+                                </option>
+                              ) : (
+                                availableProductsForPerson.map((prod) => (
+                                  <option key={prod.id} value={prod.id}>
+                                    {prod.name} (Disp: {prod.remainingForPerson})
+                                    — ${prod.price.toLocaleString('es-AR')}
+                                  </option>
+                                ))
+                              )}
+                            </select>
+
+                            <div
+                              className="flex items-center gap-1 rounded-lg border px-1.5 py-1 flex-shrink-0"
+                              style={{
+                                backgroundColor: drawerBg,
+                                borderColor: textColor + '22',
+                              }}
+                            >
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  updatePersonField(person.id, {
+                                    qty: Math.max(1, currentPickQty - 1),
+                                  })
+                                }
+                                className="w-6 h-6 font-bold rounded flex items-center justify-center text-xs"
+                                style={{ color: textColor }}
+                              >
+                                -
+                              </button>
+                              <span
+                                className="text-xs font-bold w-4 text-center"
+                                style={{ color: textColor }}
+                              >
+                                {currentPickQty}
                               </span>
-                            )}
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  updatePersonField(person.id, {
+                                    qty: Math.min(
+                                      maxSelectableQty,
+                                      currentPickQty + 1
+                                    ),
+                                  })
+                                }
+                                className="w-6 h-6 font-bold rounded flex items-center justify-center text-xs"
+                                style={{ color: textColor }}
+                              >
+                                +
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  updatePersonField(person.id, {
+                                    search: '',
+                                    qty: 1,
+                                  })
+                                }
+                                className="text-rose-500 hover:text-rose-400 text-xs font-bold px-0.5"
+                                title="Resetear selección"
+                              >
+                                🗑
+                              </button>
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const stateWithActive = {
+                                  ...pState,
+                                  selectedProductId:
+                                    activeSelectedProd?.id || '',
+                                  qty: currentPickQty,
+                                }
+                                setPersonAssignments((prev) => ({
+                                  ...prev,
+                                  [person.id]: stateWithActive,
+                                }))
+                                handleAssignProductToPerson(
+                                  person.id,
+                                  availableProductsForPerson
+                                )
+                              }}
+                              disabled={!activeSelectedProd}
+                              className="px-3 py-2 rounded-lg text-xs font-bold transition active:scale-95 whitespace-nowrap disabled:opacity-40"
+                              style={{
+                                backgroundColor: btnColor,
+                                color: btnTextColor,
+                              }}
+                            >
+                              + Sumar
+                            </button>
                           </div>
                         </div>
 
-                        {billItems.length === 0 ? (
-                          <p
-                            className="text-xs italic opacity-65 py-1"
-                            style={{ color: textColor }}
-                          >
-                            Aún no hay productos cargados en la cuenta.
-                          </p>
-                        ) : (
-                          <div className="space-y-2">
-                            {billItems.map((item) => {
-                              const unitPrice = Number(item.price) || 0
-                              const qty = Number(item.quantity) || 1
-                              const lineTotal = unitPrice * qty
-                              const isAssigned = item.assignedIds.includes(
-                                person.id
+                        {/* Productos elegidos por este participante en columna */}
+                        {(pState.items || []).length > 0 && (
+                          <div className="space-y-2 pt-1">
+                            {(pState.items || []).map((pItem) => {
+                              const accProd = accountProducts.find(
+                                (a) => a.id === pItem.productId
                               )
-                              const assignedCount = item.assignedIds.length
-                              const personShareForItem = isAssigned
-                                ? lineTotal / assignedCount
-                                : 0
+                              if (!accProd) return null
+                              const unitPrice = Number(accProd.price) || 0
+                              const qty = Number(pItem.quantity) || 1
+                              const subtotal = unitPrice * qty
 
                               return (
                                 <div
-                                  key={item.id}
-                                  className="rounded-lg border px-2.5 py-2 flex items-center justify-between gap-2"
+                                  key={pItem.productId}
+                                  className="rounded-lg border px-3 py-2 flex items-center justify-between gap-2"
                                   style={{
                                     backgroundColor: drawerBg,
-                                    borderColor: isAssigned
-                                      ? btnColor + '44'
-                                      : textColor + '15',
+                                    borderColor: textColor + '18',
                                   }}
                                 >
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      togglePersonAssignment(item.id, person.id)
-                                    }
-                                    className="flex items-start gap-2 text-left min-w-0 flex-1"
-                                  >
-                                    <span
-                                      className="mt-0.5 w-4 h-4 rounded flex items-center justify-center text-[10px] font-black border flex-shrink-0"
-                                      style={{
-                                        backgroundColor: isAssigned
-                                          ? btnColor
-                                          : 'transparent',
-                                        color: isAssigned
-                                          ? btnTextColor
-                                          : textColor,
-                                        borderColor: isAssigned
-                                          ? btnColor
-                                          : textColor + '44',
-                                      }}
+                                  <div className="min-w-0">
+                                    <p
+                                      className="text-xs font-bold truncate"
+                                      style={{ color: textColor }}
                                     >
-                                      {isAssigned ? '✓' : ''}
-                                    </span>
-
-                                    <div className="min-w-0">
-                                      <p
-                                        className="text-xs font-bold truncate"
+                                      {qty}x {accProd.name}
+                                    </p>
+                                    <p
+                                      className="text-[11px] font-semibold mt-0.5"
+                                      style={{ color: priceColor }}
+                                    >
+                                      ${subtotal.toLocaleString('es-AR', {
+                                        minimumFractionDigits: 2,
+                                      })}{' '}
+                                      <span
+                                        className="font-normal opacity-75"
                                         style={{ color: textColor }}
                                       >
-                                        {item.name}
-                                      </p>
-                                      <p
-                                        className="text-[11px] font-semibold mt-0.5"
-                                        style={{ color: priceColor }}
-                                      >
-                                        ${lineTotal.toLocaleString('es-AR', {
+                                        (${unitPrice.toLocaleString('es-AR', {
                                           minimumFractionDigits: 2,
                                         })}{' '}
-                                        <span
-                                          className="font-normal opacity-75"
-                                          style={{ color: textColor }}
-                                        >
-                                          (${unitPrice.toLocaleString('es-AR', {
-                                            minimumFractionDigits: 2,
-                                          })}{' '}
-                                          c/u)
-                                        </span>
-                                        {isAssigned && assignedCount > 1 && (
-                                          <span
-                                            className="block text-[10px] opacity-80"
-                                            style={{ color: textColor }}
-                                          >
-                                            Parte de {displayName}: $
-                                            {personShareForItem.toLocaleString(
-                                              'es-AR',
-                                              {
-                                                minimumFractionDigits: 2,
-                                                maximumFractionDigits: 2,
-                                              }
-                                            )}
-                                          </span>
-                                        )}
-                                      </p>
-                                    </div>
-                                  </button>
+                                        c/u)
+                                      </span>
+                                    </p>
+                                  </div>
 
                                   <div className="flex items-center gap-1 flex-shrink-0">
                                     <button
                                       type="button"
                                       onClick={() =>
-                                        handleChangeQuantity(item.id, -1)
+                                        handleChangePersonItemQty(
+                                          person.id,
+                                          pItem.productId,
+                                          -1
+                                        )
                                       }
-                                      className="w-6 h-6 font-bold rounded flex items-center justify-center text-xs transition"
+                                      className="w-6 h-6 font-bold rounded flex items-center justify-center text-xs"
                                       style={{
                                         backgroundColor: itemBg,
                                         color: textColor,
                                       }}
-                                      title="Restar unidad"
                                     >
                                       -
                                     </button>
@@ -706,24 +1264,30 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
                                     <button
                                       type="button"
                                       onClick={() =>
-                                        handleChangeQuantity(item.id, 1)
+                                        handleChangePersonItemQty(
+                                          person.id,
+                                          pItem.productId,
+                                          1
+                                        )
                                       }
-                                      className="w-6 h-6 font-bold rounded flex items-center justify-center text-xs transition"
+                                      className="w-6 h-6 font-bold rounded flex items-center justify-center text-xs"
                                       style={{
                                         backgroundColor: itemBg,
                                         color: textColor,
                                       }}
-                                      title="Sumar unidad"
                                     >
                                       +
                                     </button>
                                     <button
                                       type="button"
                                       onClick={() =>
-                                        handleRemoveBillItem(item.id)
+                                        handleRemovePersonItem(
+                                          person.id,
+                                          pItem.productId
+                                        )
                                       }
                                       className="text-rose-500 hover:text-rose-400 ml-1 text-xs font-bold"
-                                      title="Eliminar producto"
+                                      title="Quitar consumo de este participante"
                                     >
                                       🗑
                                     </button>
@@ -734,7 +1298,75 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
                           </div>
                         )}
 
-                        {/* Pie de tarjeta: botón de abonó a la izquierda del total */}
+                        {/* Otros consumos en forma de botones apagados/encendidos */}
+                        {extraItems.length > 0 && (
+                          <div className="space-y-1.5 pt-1">
+                            <p
+                              className="text-[10px] font-bold uppercase tracking-wider opacity-70"
+                              style={{ color: textColor }}
+                            >
+                              Otros consumos:
+                            </p>
+                            <div className="flex flex-wrap gap-1.5">
+                              {extraItems.map((extra) => {
+                                const unitPrice = Number(extra.price) || 0
+                                const qty = Number(extra.quantity) || 1
+                                const extraTotal = unitPrice * qty
+                                const activeIds = (
+                                  extra.assignedIds || []
+                                ).filter((id) =>
+                                  people.some((p) => p.id === id)
+                                )
+                                const isActive = activeIds.includes(person.id)
+                                const count = activeIds.length
+                                const splitShare =
+                                  count > 0 ? extraTotal / count : extraTotal
+
+                                return (
+                                  <button
+                                    key={extra.id}
+                                    type="button"
+                                    onClick={() =>
+                                      toggleExtraForPerson(extra.id, person.id)
+                                    }
+                                    className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition active:scale-95 text-left"
+                                    style={{
+                                      backgroundColor: isActive
+                                        ? btnColor
+                                        : drawerBg,
+                                      color: isActive
+                                        ? btnTextColor
+                                        : textColor,
+                                      borderColor: isActive
+                                        ? btnColor
+                                        : textColor + '33',
+                                      opacity: isActive ? 1 : 0.75,
+                                    }}
+                                  >
+                                    <div>
+                                      {extra.name} — $
+                                      {unitPrice.toLocaleString('es-AR')} c/u
+                                      {qty > 1 &&
+                                        ` (Total: $${extraTotal.toLocaleString('es-AR')})`}
+                                    </div>
+                                    {count >= 2 && (
+                                      <div className="text-[10px] font-extrabold mt-0.5">
+                                        {count} participan • $
+                                        {splitShare.toLocaleString('es-AR', {
+                                          minimumFractionDigits: 2,
+                                          maximumFractionDigits: 2,
+                                        })}{' '}
+                                        c/u
+                                      </div>
+                                    )}
+                                  </button>
+                                )
+                              })}
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Pie de tarjeta: Marcar pago a la izquierda y TOTAL [NOMBRE] a la derecha */}
                         <div
                           className="pt-2.5 border-t flex items-center justify-between gap-2"
                           style={{ borderColor: textColor + '18' }}
@@ -742,7 +1374,7 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
                           <button
                             type="button"
                             onClick={() => togglePersonPaid(person.id)}
-                            className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition active:scale-95 flex items-center gap-1.5"
+                            className="px-3 py-1.5 rounded-lg text-xs font-bold border transition active:scale-95"
                             style={{
                               backgroundColor: isPaid ? '#16a34a' : drawerBg,
                               color: isPaid ? '#ffffff' : textColor,
@@ -751,15 +1383,15 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
                                 : textColor + '33',
                             }}
                           >
-                            <span>{isPaid ? '✓ Abonó' : 'Marcar pago'}</span>
+                            {isPaid ? '✓ Abonó' : 'Marcar pago'}
                           </button>
 
                           <div className="text-right">
                             <span
-                              className="block text-[10px] uppercase tracking-wider opacity-70"
+                              className="block text-[10px] font-bold uppercase tracking-wider opacity-75"
                               style={{ color: textColor }}
                             >
-                              Total {displayName}
+                              TOTAL {displayName.toUpperCase()}
                             </span>
                             <span
                               className="text-sm font-black"
@@ -778,8 +1410,8 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
                 </div>
               )}
 
-              {/* Resumen final por persona y total general */}
-              {(people.length > 0 || billItems.length > 0) && (
+              {/* Resumen final por persona y total a pagar */}
+              {(people.length > 0 || grandTotal > 0) && (
                 <div
                   className="rounded-xl border p-3.5 space-y-2"
                   style={{
@@ -790,7 +1422,7 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
                   {people.map((person, idx) => {
                     const displayName =
                       person.name.trim() || `Participante ${idx + 1}`
-                    const personAmount = totalsByPerson.map[person.id] || 0
+                    const personAmount = totalsByPerson[person.id] || 0
                     const isPaid = Boolean(paidByPersonId[person.id])
 
                     return (
@@ -822,15 +1454,6 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
                       </div>
                     )
                   })}
-
-                  {totalsByPerson.unassignedTotal > 0 && (
-                    <p className="text-[11px] text-rose-400 pt-1">
-                      Sin asignar: $
-                      {totalsByPerson.unassignedTotal.toLocaleString('es-AR', {
-                        minimumFractionDigits: 2,
-                      })}
-                    </p>
-                  )}
 
                   {paidTotal > 0 && (
                     <div
@@ -872,7 +1495,7 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
               )}
             </div>
 
-            {billItems.length > 0 && (
+            {(people.length > 0 || grandTotal > 0) && (
               <div className="pt-4 space-y-2">
                 <button
                   type="button"
@@ -888,7 +1511,9 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
                 <button
                   type="button"
                   onClick={() => {
-                    setBillItems([])
+                    setAccountProducts([])
+                    setExtraItems([])
+                    setPersonAssignments({})
                     setPaidByPersonId({})
                   }}
                   className="w-full py-2 rounded-xl font-bold text-xs border transition opacity-80 hover:opacity-100"
