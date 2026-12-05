@@ -271,24 +271,24 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
     setCustomItemPrice('')
   }
 
-  // Unidades ya asignadas por otros participantes para cada producto de la cuenta
-  const getAssignedByOthers = (accountProductId, currentPersonId) => {
-    let usedByOthers = 0
+  // Unidades ya asignadas por TODOS los participantes para un producto de la cuenta
+  const getTotalAssignedAcrossPeople = (accountProductId) => {
+    let totalUsed = 0
     people.forEach((p) => {
-      if (p.id === currentPersonId) return
       const pItems = personAssignments[p.id]?.items || []
       const match = pItems.find((it) => it.productId === accountProductId)
       if (match) {
-        usedByOthers += Number(match.quantity) || 0
+        totalUsed += Number(match.quantity) || 0
       }
     })
-    return usedByOthers
+    return totalUsed
   }
 
-  const getAvailableForPerson = (accountProduct, currentPersonId) => {
+  // Stock restante libre en la cuenta para un producto dado
+  const getRemainingStock = (accountProduct) => {
     const totalInAccount = Number(accountProduct.quantity) || 0
-    const usedByOthers = getAssignedByOthers(accountProduct.id, currentPersonId)
-    return Math.max(0, totalInAccount - usedByOthers)
+    const usedTotal = getTotalAssignedAcrossPeople(accountProduct.id)
+    return Math.max(0, totalInAccount - usedTotal)
   }
 
   const updatePersonField = (personId, patch) => {
@@ -319,10 +319,10 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
     const prod = availableProductsForPerson.find(
       (p) => p.id === pState.selectedProductId
     )
-    if (!prod || prod.remainingForPerson <= 0) return
+    if (!prod || prod.remainingStock <= 0) return
 
     const qtyToAssign = Math.min(
-      prod.remainingForPerson,
+      prod.remainingStock,
       Math.max(1, Number(pState.qty) || 1)
     )
 
@@ -340,10 +340,9 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
 
       if (existingIdx > -1) {
         const currentQty = Number(nextItems[existingIdx].quantity) || 0
-        const maxAllowed = currentQty + prod.remainingForPerson
         nextItems[existingIdx] = {
           ...nextItems[existingIdx],
-          quantity: Math.min(maxAllowed, currentQty + qtyToAssign),
+          quantity: currentQty + qtyToAssign,
         }
       } else {
         nextItems.push({
@@ -352,10 +351,19 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
         })
       }
 
+      const nextRemaining = Math.max(0, prod.remainingStock - qtyToAssign)
+      const nextSelectedId =
+        nextRemaining > 0
+          ? prod.id
+          : availableProductsForPerson.find(
+              (p) => p.id !== prod.id && p.remainingStock > 0
+            )?.id || ''
+
       return {
         ...prev,
         [personId]: {
           ...current,
+          selectedProductId: nextSelectedId,
           items: nextItems,
           qty: 1,
         },
@@ -366,11 +374,16 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
   const handleChangePersonItemQty = (personId, productId, delta) => {
     const accProd = accountProducts.find((p) => p.id === productId)
     if (!accProd) return
-    const usedByOthers = getAssignedByOthers(productId, personId)
-    const maxForThisPerson = Math.max(
-      0,
-      (Number(accProd.quantity) || 0) - usedByOthers
-    )
+
+    const currentPersonQty =
+      Number(
+        (personAssignments[personId]?.items || []).find(
+          (it) => it.productId === productId
+        )?.quantity
+      ) || 0
+
+    const remainingFree = getRemainingStock(accProd)
+    const maxAllowedForPerson = currentPersonQty + remainingFree
 
     setPersonAssignments((prev) => {
       const current = prev[personId]
@@ -383,7 +396,7 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
           if (nextQty <= 0) return null
           return {
             ...it,
-            quantity: Math.min(maxForThisPerson, nextQty),
+            quantity: Math.min(maxAllowedForPerson, nextQty),
           }
         })
         .filter(Boolean)
@@ -1029,20 +1042,17 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
                       items: [],
                     }
 
-                    // Productos disponibles para este participante descontando lo ya asignado por otros
+                    // Productos con stock restante en la cuenta para este participante
                     const availableProductsForPerson = accountProducts
                       .map((accProd) => {
-                        const remaining = getAvailableForPerson(
-                          accProd,
-                          person.id
-                        )
+                        const remaining = getRemainingStock(accProd)
                         return {
                           ...accProd,
-                          remainingForPerson: remaining,
+                          remainingStock: remaining,
                         }
                       })
                       .filter((p) => {
-                        if (p.remainingForPerson <= 0) return false
+                        if (p.remainingStock <= 0) return false
                         const q = (pState.search || '').trim().toLowerCase()
                         if (!q) return true
                         return (
@@ -1057,7 +1067,7 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
                       ) || availableProductsForPerson[0]
 
                     const maxSelectableQty = activeSelectedProd
-                      ? activeSelectedProd.remainingForPerson
+                      ? activeSelectedProd.remainingStock
                       : 1
                     const currentPickQty = Math.min(
                       Math.max(1, Number(pState.qty) || 1),
@@ -1134,8 +1144,8 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
                               ) : (
                                 availableProductsForPerson.map((prod) => (
                                   <option key={prod.id} value={prod.id}>
-                                    {prod.name} (Disp: {prod.remainingForPerson})
-                                    — ${prod.price.toLocaleString('es-AR')}
+                                    {prod.name} (Disp: {prod.remainingStock}) — $
+                                    {prod.price.toLocaleString('es-AR')}
                                   </option>
                                 ))
                               )}
@@ -1334,7 +1344,7 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
                           </div>
                         )}
 
-                        {/* Otros consumos en forma de botones apagados/encendidos */}
+                        {/* Otros consumos en columna con nombres entre corchetes */}
                         {extraItems.length > 0 && (
                           <div className="space-y-1.5 pt-1">
                             <p
@@ -1343,20 +1353,26 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
                             >
                               Otros consumos:
                             </p>
-                            <div className="flex flex-wrap gap-1.5">
+                            <div className="flex flex-col gap-1.5">
                               {extraItems.map((extra) => {
                                 const unitPrice = Number(extra.price) || 0
                                 const qty = Number(extra.quantity) || 1
                                 const extraTotal = unitPrice * qty
-                                const activeIds = (
-                                  extra.assignedIds || []
-                                ).filter((id) =>
-                                  people.some((p) => p.id === id)
+                                const activePeople = people.filter((p) =>
+                                  (extra.assignedIds || []).includes(p.id)
                                 )
-                                const isActive = activeIds.includes(person.id)
-                                const count = activeIds.length
+                                const isActive = activePeople.some(
+                                  (p) => p.id === person.id
+                                )
+                                const count = activePeople.length
                                 const splitShare =
                                   count > 0 ? extraTotal / count : extraTotal
+                                const namesBracket = activePeople
+                                  .map(
+                                    (p, i) =>
+                                      p.name.trim() || `Participante ${i + 1}`
+                                  )
+                                  .join(', ')
 
                                 return (
                                   <button
@@ -1365,7 +1381,7 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
                                     onClick={() =>
                                       toggleExtraForPerson(extra.id, person.id)
                                     }
-                                    className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition active:scale-95 text-left"
+                                    className="w-full px-3 py-2 rounded-lg text-[11px] font-bold border transition active:scale-95 text-left"
                                     style={{
                                       backgroundColor: isActive
                                         ? btnColor
@@ -1381,13 +1397,16 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
                                   >
                                     <div>
                                       {extra.name} — $
-                                      {unitPrice.toLocaleString('es-AR')} c/u
+                                      {unitPrice.toLocaleString('es-AR', {
+                                        minimumFractionDigits: 2,
+                                      })}{' '}
+                                      c/u
                                       {qty > 1 &&
-                                        ` (Total: $${extraTotal.toLocaleString('es-AR')})`}
+                                        ` (Total: $${extraTotal.toLocaleString('es-AR', { minimumFractionDigits: 2 })})`}
                                     </div>
-                                    {count >= 2 && (
+                                    {count > 0 && (
                                       <div className="text-[10px] font-extrabold mt-0.5">
-                                        {count} participan • $
+                                        [{namesBracket}] • $
                                         {splitShare.toLocaleString('es-AR', {
                                           minimumFractionDigits: 2,
                                           maximumFractionDigits: 2,
