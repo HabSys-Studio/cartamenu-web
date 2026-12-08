@@ -5,6 +5,7 @@ import { getUserRestaurantAccess, getUserRestaurants } from '@/lib/restaurant'
 import ThemeCustomizer from '@/components/ThemeCustomizer'
 import CategoryManager from '@/components/CategoryManager'
 import AdminProductList from '@/components/AdminProductList'
+import MenuQrDrawer from '@/components/MenuQrDrawer'
 import Link from 'next/link'
 
 export const dynamic = 'force-dynamic'
@@ -103,6 +104,12 @@ export default async function ManageRestaurantPage({ params }) {
             >
               Ver Carta Pública ↗
             </Link>
+            <MenuQrDrawer
+              slug={restaurant.slug}
+              restaurantName={restaurant.name}
+              variant="admin"
+              settings={restaurant}
+            />
           </div>
         </div>
 

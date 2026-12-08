@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useMemo, useEffect } from 'react'
+import MenuQrDrawer from '@/components/MenuQrDrawer'
 
 function formatMoneyAR(value, includeDecimalsForFractions = true) {
   const num = Number(value) || 0
@@ -606,7 +607,8 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
 
   const allPeoplePaid = useMemo(() => {
     return (
-      people.length > 0 && people.every((person) => Boolean(paidByPersonId[person.id]))
+      people.length > 0 &&
+      people.every((person) => Boolean(paidByPersonId[person.id]))
     )
   }, [people, paidByPersonId])
 
@@ -690,6 +692,13 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
   return (
     <>
       <div className="flex items-center gap-2">
+        <MenuQrDrawer
+          slug={settings?.slug}
+          restaurantName={settings?.name}
+          variant="public"
+          settings={settings}
+        />
+
         <button
           type="button"
           onClick={handleShareLink}
