@@ -10,6 +10,15 @@ import Link from 'next/link'
 
 export const dynamic = 'force-dynamic'
 
+function getLocalStatusColorClass(isActive, statusLabel) {
+  if (!isActive) return 'text-rose-400'
+  const upper = String(statusLabel || '').toUpperCase()
+  if (upper.includes('PRORROGA') || upper.includes('PRÓRROGA')) {
+    return 'text-amber-400'
+  }
+  return 'text-emerald-400'
+}
+
 export default async function ManageRestaurantPage({ params }) {
   const session = await auth()
   const userId = session?.user?.id
@@ -52,8 +61,13 @@ export default async function ManageRestaurantPage({ params }) {
 
   const totalProducts = products.length
   const activeCategories = categories.length
+  const isLocked = restaurant.isActive === false
   const displayStatus =
     restaurant.statusLabel || (restaurant.isActive ? 'Activo' : 'Desactivado')
+  const statusColorClass = getLocalStatusColorClass(
+    restaurant.isActive,
+    displayStatus
+  )
 
   return (
     <div className="min-h-screen bg-neutral-950 text-neutral-100 p-6 sm:p-10">
@@ -93,12 +107,14 @@ export default async function ManageRestaurantPage({ params }) {
           )}
 
           <div className="flex items-center gap-3">
-            <Link
-              href={`/admin/new-product?restaurantId=${restaurant.id}`}
-              className="text-xs font-black bg-amber-500 hover:bg-amber-400 text-neutral-950 px-4 py-2.5 rounded-xl shadow-lg transition flex items-center gap-1"
-            >
-              ＋ Nuevo Producto
-            </Link>
+            {!isLocked && (
+              <Link
+                href={`/admin/new-product?restaurantId=${restaurant.id}`}
+                className="text-xs font-black bg-amber-500 hover:bg-amber-400 text-neutral-950 px-4 py-2.5 rounded-xl shadow-lg transition flex items-center gap-1"
+              >
+                ＋ Nuevo Producto
+              </Link>
+            )}
             <Link
               href={`/${restaurant.slug}`}
               target="_blank"
@@ -115,6 +131,12 @@ export default async function ManageRestaurantPage({ params }) {
           </div>
         </div>
 
+        {isLocked && (
+          <div className="bg-rose-950/50 border border-rose-800/80 rounded-2xl p-4 text-xs text-rose-200 font-semibold">
+            Esta cuenta se encuentra desactivada ({displayStatus}). La edición de la carta y el acceso público están bloqueados; comunicate con el administrador de la plataforma para reactivarla.
+          </div>
+        )}
+
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div className="bg-neutral-900 border border-neutral-800 rounded-xl p-4">
             <p className="text-xs text-neutral-400 font-semibold">Total de Productos</p>
@@ -126,33 +148,33 @@ export default async function ManageRestaurantPage({ params }) {
           </div>
           <div className="bg-neutral-900 border border-neutral-800 rounded-xl p-4">
             <p className="text-xs text-neutral-400 font-semibold">Estado del Local</p>
-            <p
-              className={`text-2xl font-black mt-1 ${
-                restaurant.isActive ? 'text-emerald-400' : 'text-amber-400'
-              }`}
-            >
+            <p className={`text-2xl font-black mt-1 ${statusColorClass}`}>
               {displayStatus}
             </p>
           </div>
         </div>
 
-        {/* 1. Personalización de colores agrupada por sector (arriba de categorías) */}
-        <ThemeCustomizer
-          initialSettings={restaurant}
-          restaurantId={restaurant.id}
-        />
+        {!isLocked && (
+          <>
+            {/* 1. Personalización de colores agrupada por sector (arriba de categorías) */}
+            <ThemeCustomizer
+              initialSettings={restaurant}
+              restaurantId={restaurant.id}
+            />
 
-        {/* 2. Gestión de categorías con prioridad de orden */}
-        <CategoryManager
-          categories={categories}
-          restaurantId={restaurant.id}
-        />
+            {/* 2. Gestión de categorías con prioridad de orden */}
+            <CategoryManager
+              categories={categories}
+              restaurantId={restaurant.id}
+            />
 
-        {/* 3. Gestión de productos en tabla con buscador y switch En Stock / Agotado */}
-        <AdminProductList
-          products={products}
-          categories={categories}
-        />
+            {/* 3. Gestión de productos en tabla con buscador y switch En Stock / Agotado */}
+            <AdminProductList
+              products={products}
+              categories={categories}
+            />
+          </>
+        )}
       </div>
     </div>
   )

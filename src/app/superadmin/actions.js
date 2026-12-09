@@ -2,7 +2,8 @@
 
 import bcrypt from 'bcryptjs'
 import { revalidatePath } from 'next/cache'
-import { auth } from '@/auth'
+import { redirect } from 'next/navigation'
+import { auth, signOut } from '@/auth'
 import { prisma } from '@/lib/prisma'
 
 async function requireSuperadmin() {
@@ -11,6 +12,10 @@ async function requireSuperadmin() {
     throw new Error('Acceso no autorizado')
   }
   return session.user
+}
+
+export async function logoutSuperadminAction() {
+  await signOut({ redirectTo: '/superadmin/login' })
 }
 
 export async function updateRestaurantSuperadminAction(formData) {
@@ -25,7 +30,7 @@ export async function updateRestaurantSuperadminAction(formData) {
       .toLowerCase()
     const newPassword = String(formData.get('newPassword') || '')
     const whatsappPhone = String(formData.get('whatsappPhone') || '').trim()
-    const isActive = formData.get('isActive') === 'true'
+    const statusMode = String(formData.get('statusMode') || 'ACTIVE').trim()
     const rawStatusLabel = String(formData.get('statusLabel') || '').trim()
 
     if (!restaurantId) {
@@ -36,8 +41,14 @@ export async function updateRestaurantSuperadminAction(formData) {
       return { error: 'El nombre del local no puede estar vacío.' }
     }
 
-    const computedStatusLabel =
-      rawStatusLabel || (isActive ? 'Activo' : 'Desactivado')
+    const isActive = statusMode !== 'DISABLED'
+    const defaultLabel =
+      statusMode === 'EXTENSION'
+        ? 'PRÓRROGA'
+        : statusMode === 'DISABLED'
+          ? 'Desactivado'
+          : 'Activo'
+    const computedStatusLabel = rawStatusLabel || defaultLabel
 
     await prisma.$transaction(async (tx) => {
       await tx.restaurant.update({
@@ -74,12 +85,55 @@ export async function updateRestaurantSuperadminAction(formData) {
     })
 
     revalidatePath('/superadmin')
+    revalidatePath(`/superadmin/${restaurantId}`)
     revalidatePath(`/admin/manage/${restaurantId}`)
     return { success: 'Cambios guardados correctamente.' }
   } catch (err) {
     console.error('Error en updateRestaurantSuperadminAction:', err)
     return {
       error: err?.message || 'No se pudieron guardar los cambios.',
+    }
+  }
+}
+
+export async function deleteRestaurantSuperadminAction(restaurantId) {
+  try {
+    await requireSuperadmin()
+
+    const id = String(restaurantId || '').trim()
+    if (!id) {
+      return { error: 'Falta el ID del restaurante.' }
+    }
+
+    const existing = await prisma.restaurant.findUnique({
+      where: { id },
+      select: { id: true, isActive: true },
+    })
+
+    if (!existing) {
+      return { error: 'El restaurante no existe.' }
+    }
+
+    if (existing.isActive) {
+      return {
+        error:
+          'Solo podés eliminar un restaurante después de colocarlo como Desactivado.',
+      }
+    }
+
+    await prisma.restaurant.delete({
+      where: { id },
+    })
+
+    revalidatePath('/superadmin')
+    redirect('/superadmin')
+  } catch (err) {
+    if (err?.digest?.startsWith('NEXT_REDIRECT')) {
+      throw err
+    }
+    console.error('Error en deleteRestaurantSuperadminAction:', err)
+    return {
+      error: err?.message || 'No se pudo eliminar el restaurante.',
     }
   }
 }

@@ -2,11 +2,40 @@
 
 import { useState, useTransition } from 'react'
 import Link from 'next/link'
-import { updateRestaurantSuperadminAction } from '@/app/superadmin/actions'
+import {
+  updateRestaurantSuperadminAction,
+  deleteRestaurantSuperadminAction,
+} from '@/app/superadmin/actions'
+
+function detectInitialMode(isActive, statusLabel) {
+  if (!isActive) return 'DISABLED'
+  const upper = String(statusLabel || '').toUpperCase()
+  if (upper.includes('PRORROGA') || upper.includes('PRÓRROGA')) {
+    return 'EXTENSION'
+  }
+  return 'ACTIVE'
+}
+
+function getStatusTextClass(mode) {
+  if (mode === 'DISABLED') {
+    return 'text-rose-400 bg-rose-950/70 border-rose-700/70'
+  }
+  if (mode === 'EXTENSION') {
+    return 'text-amber-400 bg-amber-950/60 border-amber-600/70'
+  }
+  return 'text-emerald-400 bg-emerald-950/60 border-emerald-700/60'
+}
 
 export default function SuperadminColumnCard({ restaurant }) {
   const [isPending, startTransition] = useTransition()
+  const [isDeleting, startDeleteTransition] = useTransition()
   const [feedback, setFeedback] = useState(null)
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
+
+  const initialMode = detectInitialMode(
+    restaurant.isActive,
+    restaurant.statusLabel
+  )
 
   const [restaurantName, setRestaurantName] = useState(restaurant.name || '')
   const [ownerEmail, setOwnerEmail] = useState(restaurant.owner?.email || '')
@@ -14,10 +43,34 @@ export default function SuperadminColumnCard({ restaurant }) {
   const [whatsappPhone, setWhatsappPhone] = useState(
     restaurant.whatsappPhone || ''
   )
-  const [isActive, setIsActive] = useState(Boolean(restaurant.isActive))
+  const [statusMode, setStatusMode] = useState(initialMode)
   const [statusLabel, setStatusLabel] = useState(
-    restaurant.statusLabel || (restaurant.isActive ? 'Activo' : 'Desactivado')
+    restaurant.statusLabel ||
+      (initialMode === 'DISABLED'
+        ? 'Desactivado'
+        : initialMode === 'EXTENSION'
+          ? 'PRÓRROGA'
+          : 'Activo')
   )
+
+  const handleSelectMode = (nextMode) => {
+    setStatusMode(nextMode)
+    setShowDeleteConfirm(false)
+
+    if (nextMode === 'ACTIVE') {
+      setStatusLabel('Activo')
+    } else if (nextMode === 'EXTENSION') {
+      if (
+        !statusLabel.trim() ||
+        statusLabel === 'Activo' ||
+        statusLabel === 'Desactivado'
+      ) {
+        setStatusLabel('PRÓRROGA ')
+      }
+    } else if (nextMode === 'DISABLED') {
+      setStatusLabel('Desactivado')
+    }
+  }
 
   const handleSave = (e) => {
     e.preventDefault()
@@ -30,7 +83,7 @@ export default function SuperadminColumnCard({ restaurant }) {
     formData.set('ownerEmail', ownerEmail)
     formData.set('newPassword', newPassword)
     formData.set('whatsappPhone', whatsappPhone)
-    formData.set('isActive', String(isActive))
+    formData.set('statusMode', statusMode)
     formData.set('statusLabel', statusLabel)
 
     startTransition(async () => {
@@ -43,6 +96,19 @@ export default function SuperadminColumnCard({ restaurant }) {
       }
     })
   }
+
+  const handleConfirmDelete = () => {
+    setFeedback(null)
+    startDeleteTransition(async () => {
+      const res = await deleteRestaurantSuperadminAction(restaurant.id)
+      if (res?.error) {
+        setFeedback({ type: 'error', text: res.error })
+        setShowDeleteConfirm(false)
+      }
+    })
+  }
+
+  const isDisabledMode = statusMode === 'DISABLED'
 
   return (
     <form
@@ -57,13 +123,16 @@ export default function SuperadminColumnCard({ restaurant }) {
               {restaurant.name}
             </h2>
             <span
-              className={`text-xs font-bold px-2.5 py-1 rounded-lg border ${
-                isActive
-                  ? 'bg-emerald-950/60 text-emerald-300 border-emerald-700/60'
-                  : 'bg-rose-950/60 text-rose-300 border-rose-700/60'
-              }`}
+              className={`text-xs font-bold px-2.5 py-1 rounded-lg border ${getStatusTextClass(
+                statusMode
+              )}`}
             >
-              {statusLabel || (isActive ? 'Activo' : 'Desactivado')}
+              {statusLabel ||
+                (isDisabledMode
+                  ? 'Desactivado'
+                  : statusMode === 'EXTENSION'
+                    ? 'PRÓRROGA'
+                    : 'Activo')}
             </span>
           </div>
           <p className="text-xs text-neutral-400 mt-1">
@@ -179,33 +248,46 @@ export default function SuperadminColumnCard({ restaurant }) {
           />
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
-          <div>
-            <label className="block text-xs font-bold text-neutral-300 mb-1.5 uppercase tracking-wider">
-              Estado de cuenta Admin / Local
-            </label>
+        <div className="space-y-3 pt-1">
+          <label className="block text-xs font-bold text-neutral-300 uppercase tracking-wider">
+            Estado de cuenta Admin / Local
+          </label>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <button
               type="button"
-              onClick={() => {
-                const nextActive = !isActive
-                setIsActive(nextActive)
-                if (
-                  statusLabel === 'Activo' ||
-                  statusLabel === 'Desactivado' ||
-                  !statusLabel.trim()
-                ) {
-                  setStatusLabel(nextActive ? 'Activo' : 'Desactivado')
-                }
-              }}
-              className={`w-full py-3 px-4 rounded-xl text-xs font-black border transition ${
-                isActive
-                  ? 'bg-emerald-950/60 text-emerald-300 border-emerald-700/70 hover:bg-emerald-900/60'
-                  : 'bg-rose-950/60 text-rose-300 border-rose-700/70 hover:bg-rose-900/60'
+              onClick={() => handleSelectMode('ACTIVE')}
+              className={`py-2.5 px-3 rounded-xl text-xs font-black border transition ${
+                statusMode === 'ACTIVE'
+                  ? 'bg-emerald-500 text-neutral-950 border-emerald-400'
+                  : 'bg-neutral-950 text-emerald-400 border-emerald-800/60 hover:bg-emerald-950/40'
               }`}
             >
-              {isActive
-                ? 'Cuenta ACTIVA (Click para desactivar)'
-                : 'Cuenta DESACTIVADA (Click para activar)'}
+              Activo
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleSelectMode('EXTENSION')}
+              className={`py-2.5 px-3 rounded-xl text-xs font-black border transition ${
+                statusMode === 'EXTENSION'
+                  ? 'bg-amber-500 text-neutral-950 border-amber-400'
+                  : 'bg-neutral-950 text-amber-400 border-amber-700/60 hover:bg-amber-950/40'
+              }`}
+            >
+              Prórroga
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleSelectMode('DISABLED')}
+              className={`py-2.5 px-3 rounded-xl text-xs font-black border transition ${
+                statusMode === 'DISABLED'
+                  ? 'bg-rose-600 text-white border-rose-500'
+                  : 'bg-neutral-950 text-rose-400 border-rose-800/60 hover:bg-rose-950/40'
+              }`}
+            >
+              Desactivado
             </button>
           </div>
 
@@ -217,8 +299,14 @@ export default function SuperadminColumnCard({ restaurant }) {
               type="text"
               value={statusLabel}
               onChange={(e) => setStatusLabel(e.target.value)}
-              placeholder="Ej: Activo o PRÓRROGA 08/01/2027"
-              className="w-full bg-neutral-950 border border-neutral-800 focus:border-amber-500 text-neutral-100 rounded-xl p-3 text-sm outline-none transition"
+              placeholder="Ej: Activo, PRÓRROGA 08/01/2027 o Desactivado"
+              className={`w-full bg-neutral-950 border rounded-xl p-3 text-sm font-bold outline-none transition ${
+                statusMode === 'DISABLED'
+                  ? 'border-rose-800/70 text-rose-400 focus:border-rose-500'
+                  : statusMode === 'EXTENSION'
+                    ? 'border-amber-700/70 text-amber-400 focus:border-amber-500'
+                    : 'border-emerald-800/70 text-emerald-400 focus:border-emerald-500'
+              }`}
             />
           </div>
         </div>
@@ -236,14 +324,51 @@ export default function SuperadminColumnCard({ restaurant }) {
         </div>
       )}
 
-      <div className="pt-2">
+      <div className="pt-2 space-y-3">
         <button
           type="submit"
-          disabled={isPending}
+          disabled={isPending || isDeleting}
           className="w-full bg-amber-500 hover:bg-amber-400 text-neutral-950 font-black py-3 rounded-xl text-xs transition shadow-lg active:scale-95 disabled:opacity-50"
         >
           {isPending ? 'Guardando cambios...' : 'Guardar cambios del local'}
         </button>
+
+        {isDisabledMode && !showDeleteConfirm && (
+          <button
+            type="button"
+            onClick={() => setShowDeleteConfirm(true)}
+            disabled={isPending || isDeleting}
+            className="w-full py-3 rounded-xl font-black text-xs bg-rose-950/60 hover:bg-rose-900/70 text-rose-300 border border-rose-700/70 transition active:scale-95 disabled:opacity-50"
+          >
+            Eliminar restaurante
+          </button>
+        )}
+
+        {isDisabledMode && showDeleteConfirm && (
+          <div className="rounded-xl border border-rose-700/80 bg-rose-950/50 p-4 space-y-3">
+            <p className="text-xs font-bold text-rose-200">
+              ¿Es correcto que deseás eliminar este restaurante de forma permanente? Se borrarán sus categorías, productos y datos asociados.
+            </p>
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setShowDeleteConfirm(false)}
+                disabled={isDeleting}
+                className="px-3.5 py-2 rounded-lg text-xs font-bold bg-neutral-900 text-neutral-300 border border-neutral-700 hover:bg-neutral-800 transition"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmDelete}
+                disabled={isDeleting}
+                className="px-4 py-2 rounded-lg text-xs font-black bg-rose-600 hover:bg-rose-500 text-white transition disabled:opacity-50"
+              >
+                {isDeleting ? 'Eliminando...' : 'Sí, eliminar restaurante'}
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </form>
   )

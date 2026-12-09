@@ -30,6 +30,30 @@ export default async function RestaurantMenuPage({ params }) {
     )
   }
 
+  if (restaurant.isActive === false) {
+    return (
+      <div className="min-h-screen bg-neutral-950 text-neutral-100 flex items-center justify-center p-4">
+        <div className="max-w-md w-full bg-neutral-900 border border-rose-800/60 rounded-2xl p-8 text-center space-y-3">
+          <span className="inline-block text-xs font-black uppercase px-3 py-1 rounded-lg bg-rose-950/80 text-rose-400 border border-rose-700/70">
+            {restaurant.statusLabel || 'Desactivado'}
+          </span>
+          <h1 className="text-xl font-black text-neutral-100">
+            {restaurant.name}
+          </h1>
+          <p className="text-xs text-neutral-400 leading-relaxed">
+            Esta carta no se encuentra disponible en este momento.
+          </p>
+          <Link
+            href="/"
+            className="text-amber-500 hover:text-amber-400 font-semibold text-xs inline-block pt-2"
+          >
+            Volver al inicio
+          </Link>
+        </div>
+      </div>
+    )
+  }
+
   await recordRestaurantVisit(restaurant.id)
 
   const categories = restaurant.categories
