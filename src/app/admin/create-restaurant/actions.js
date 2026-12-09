@@ -8,6 +8,37 @@ import { auth } from '@/auth'
 
 const ALLOWED_PLATFORM_ROLES = ['ADMIN', 'SUPERADMIN']
 
+export function slugifyRestaurantName(text) {
+  const normalized = String(text || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+
+  return normalized || 'local'
+}
+
+async function generateUniqueCleanSlug(baseInput, excludeRestaurantId = null) {
+  const baseSlug = slugifyRestaurantName(baseInput)
+  let candidate = baseSlug
+  let counter = 2
+
+  while (true) {
+    const existing = await prisma.restaurant.findUnique({
+      where: { slug: candidate },
+      select: { id: true },
+    })
+
+    if (!existing || existing.id === excludeRestaurantId) {
+      return candidate
+    }
+
+    candidate = `${baseSlug}-${counter}`
+    counter += 1
+  }
+}
+
 export async function createRestaurantAction(prevState, formData) {
   try {
     const session = await auth()
@@ -21,31 +52,14 @@ export async function createRestaurantAction(prevState, formData) {
     }
 
     const name = String(formData.get('name') || '').trim()
-    const slug = String(formData.get('slug') || '').trim().toLowerCase()
+    const rawSlug = String(formData.get('slug') || '').trim()
     const ownerEmail = String(formData.get('ownerEmail') || '').trim().toLowerCase()
 
-    if (!name || !slug || !ownerEmail) {
-      return { success: false, error: 'Todos los campos son requeridos.' }
+    if (!name || !ownerEmail) {
+      return { success: false, error: 'Nombre del local y correo son requeridos.' }
     }
 
-    const slugRegex = /^[a-z0-9-]+$/
-    if (!slugRegex.test(slug)) {
-      return {
-        success: false,
-        error: 'El slug solo puede contener letras minúsculas, números y guiones.',
-      }
-    }
-
-    const existingRestaurant = await prisma.restaurant.findUnique({
-      where: { slug },
-    })
-
-    if (existingRestaurant) {
-      return {
-        success: false,
-        error: 'Este slug ya está en uso. Elegí otro.',
-      }
-    }
+    const slug = await generateUniqueCleanSlug(rawSlug || name)
 
     let owner = await prisma.user.findUnique({
       where: { email: ownerEmail },
@@ -103,6 +117,7 @@ export async function createRestaurantAction(prevState, formData) {
     })
 
     revalidatePath('/admin')
+    revalidatePath('/superadmin')
     revalidatePath('/admin/create-restaurant')
 
     return {

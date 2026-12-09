@@ -207,6 +207,9 @@ export default function SuperadminColumnCard({ restaurant }) {
             required
             className="w-full bg-neutral-950 border border-neutral-800 focus:border-amber-500 text-neutral-100 rounded-xl p-3 text-sm outline-none transition"
           />
+          <p className="text-[11px] text-neutral-400 mt-1">
+            Si modificás el nombre del local, se actualizará su URL pública y será necesario reimprimir los QR si ya estaban impresos.
+          </p>
         </div>
 
         <div>

@@ -1,10 +1,23 @@
 'use client'
 
-import { useActionState } from 'react'
+import { useState, useActionState } from 'react'
 import Link from 'next/link'
 import { createRestaurantAction } from './actions'
 
+function previewSlug(text) {
+  return String(text || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+}
+
 export default function CreateRestaurantPage() {
+  const [nameInput, setNameInput] = useState('')
+  const [slugInput, setSlugInput] = useState('')
+  const [slugTouched, setSlugTouched] = useState(false)
+
   const [state, formAction, isPending] = useActionState(createRestaurantAction, {
     error: null,
     success: false,
@@ -12,6 +25,21 @@ export default function CreateRestaurantPage() {
     ownerEmail: null,
     ownerWasCreated: false,
   })
+
+  const handleNameChange = (e) => {
+    const val = e.target.value
+    setNameInput(val)
+    if (!slugTouched) {
+      setSlugInput(previewSlug(val))
+    }
+  }
+
+  const handleSlugChange = (e) => {
+    setSlugTouched(true)
+    setSlugInput(previewSlug(e.target.value))
+  }
+
+  const computedPreview = previewSlug(slugInput || nameInput) || 'nombre-del-local'
 
   return (
     <div className="min-h-screen bg-neutral-950 flex items-center justify-center p-4">
@@ -26,6 +54,20 @@ export default function CreateRestaurantPage() {
           <h1 className="text-2xl font-black text-amber-500 tracking-tight">
             Crear Restaurante
           </h1>
+        </div>
+
+        <div className="mb-5 p-3.5 bg-amber-950/35 border border-amber-700/60 rounded-xl text-amber-200 text-xs leading-relaxed space-y-1">
+          <p className="font-bold text-amber-400">
+            Aviso importante antes de elegir el nombre del local:
+          </p>
+          <p>
+            El enlace público se genera con el nombre elegido (por ejemplo,{' '}
+            <strong>Yaya Bar</strong> → <strong>/yaya-bar</strong>). Si en el
+            futuro se decide cambiar el nombre del local, cambiará el enlace y
+            deberán reimprimirse los códigos QR. Al abrir un nuevo cliente,
+            coordinamos juntos este punto y te acompaño si luego necesita
+            actualizar el nombre.
+          </p>
         </div>
 
         {state?.error && (
@@ -61,8 +103,9 @@ export default function CreateRestaurantPage() {
               name="name"
               type="text"
               required
-              defaultValue=""
-              placeholder="Ej: Mi Pizzería"
+              value={nameInput}
+              onChange={handleNameChange}
+              placeholder="Ej: Yaya Bar"
               className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-4 py-3 text-sm text-neutral-100 focus:border-amber-500 outline-none transition"
             />
           </div>
@@ -75,12 +118,13 @@ export default function CreateRestaurantPage() {
               name="slug"
               type="text"
               required
-              defaultValue=""
-              placeholder="Ej: mi-pizzeria"
+              value={slugInput}
+              onChange={handleSlugChange}
+              placeholder="Ej: yaya-bar"
               className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-4 py-3 text-sm text-neutral-100 focus:border-amber-500 outline-none transition"
             />
             <p className="text-[10px] text-neutral-500 mt-1">
-              El menú estará en: tuapp.vercel.app/mi-pizzeria
+              El menú estará en: tuapp.vercel.app/{computedPreview}
             </p>
           </div>
 

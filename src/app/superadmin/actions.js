@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { auth, signOut } from '@/auth'
 import { prisma } from '@/lib/prisma'
+import { slugifyRestaurantName } from '@/app/admin/create-restaurant/actions'
 
 async function requireSuperadmin() {
   const session = await auth()
@@ -12,6 +13,33 @@ async function requireSuperadmin() {
     throw new Error('Acceso no autorizado')
   }
   return session.user
+}
+
+async function resolveSlugForUpdatedName(currentRestaurant, nextName) {
+  const nameChanged =
+    String(currentRestaurant.name || '').trim() !== String(nextName || '').trim()
+
+  if (!nameChanged && currentRestaurant.slug) {
+    return currentRestaurant.slug
+  }
+
+  const baseSlug = slugifyRestaurantName(nextName)
+  let candidate = baseSlug
+  let counter = 2
+
+  while (true) {
+    const existing = await prisma.restaurant.findUnique({
+      where: { slug: candidate },
+      select: { id: true },
+    })
+
+    if (!existing || existing.id === currentRestaurant.id) {
+      return candidate
+    }
+
+    candidate = `${baseSlug}-${counter}`
+    counter += 1
+  }
 }
 
 export async function logoutSuperadminAction() {
@@ -41,6 +69,20 @@ export async function updateRestaurantSuperadminAction(formData) {
       return { error: 'El nombre del local no puede estar vacío.' }
     }
 
+    const currentRestaurant = await prisma.restaurant.findUnique({
+      where: { id: restaurantId },
+      select: { id: true, name: true, slug: true },
+    })
+
+    if (!currentRestaurant) {
+      return { error: 'El restaurante no existe.' }
+    }
+
+    const nextSlug = await resolveSlugForUpdatedName(
+      currentRestaurant,
+      restaurantName
+    )
+
     const isActive = statusMode !== 'DISABLED'
     const defaultLabel =
       statusMode === 'EXTENSION'
@@ -55,6 +97,7 @@ export async function updateRestaurantSuperadminAction(formData) {
         where: { id: restaurantId },
         data: {
           name: restaurantName,
+          slug: nextSlug,
           whatsappPhone: whatsappPhone || null,
           isActive,
           statusLabel: computedStatusLabel,
@@ -87,7 +130,14 @@ export async function updateRestaurantSuperadminAction(formData) {
     revalidatePath('/superadmin')
     revalidatePath(`/superadmin/${restaurantId}`)
     revalidatePath(`/admin/manage/${restaurantId}`)
-    return { success: 'Cambios guardados correctamente.' }
+    revalidatePath(`/${currentRestaurant.slug}`)
+    revalidatePath(`/${nextSlug}`)
+    return {
+      success:
+        nextSlug !== currentRestaurant.slug
+          ? `Cambios guardados. Nueva URL: /${nextSlug} (recordá reimprimir el QR si ya estaba impreso).`
+          : 'Cambios guardados correctamente.',
+    }
   } catch (err) {
     console.error('Error en updateRestaurantSuperadminAction:', err)
     return {
