@@ -84,8 +84,8 @@ export default function LoginPage() {
           </button>
         </form>
 
-        <div className="mt-8 pt-6 border-t border-neutral-800">
-          <p className="text-xs text-neutral-500 text-center mb-4">
+        <div className="mt-8 pt-6 border-t border-neutral-800 space-y-3">
+          <p className="text-xs text-neutral-500 text-center">
             ¿No tenés cuenta?{' '}
             <Link
               href="/register"
@@ -101,6 +101,14 @@ export default function LoginPage() {
               className="text-amber-400 hover:text-amber-300 font-semibold"
             >
               Recuperala acá
+            </Link>
+          </p>
+          <p className="text-center">
+            <Link
+              href="/superadmin/login"
+              className="text-xs text-amber-400 hover:text-amber-300 font-semibold"
+            >
+              Superadmin
             </Link>
           </p>
         </div>

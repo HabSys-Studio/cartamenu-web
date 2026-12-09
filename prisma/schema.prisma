@@ -12,7 +12,8 @@ model User {
   name                String?
   email               String               @unique
   password            String
-  role                String               @default("USER") // USER, ADMIN
+  role                String               @default("USER") // USER, ADMIN, SUPERADMIN
+  isActive            Boolean              @default(true)
   plan                String               @default("FREE") // FREE, PRO, ENTERPRISE
   maxRestaurants      Int                  @default(1)
   emailVerified       Boolean              @default(false)
@@ -28,33 +29,50 @@ model User {
 }
 
 model Restaurant {
-  id                 String           @id @default(uuid())
+  id                 String                   @id @default(uuid())
   name               String
-  slug               String           @unique
+  slug               String                   @unique
   ownerId            String
-  owner              User             @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  bgColor            String           @default("#0a0a0a")
-  menuTitleColor     String           @default("#f59e0b")
-  searchBgColor      String           @default("#171717")
-  searchBtnColor     String           @default("#262626")
-  searchBtnTextColor String           @default("#ededed")
-  cardBgColor        String           @default("#171717")
-  cardTitleColor     String           @default("#ededed")
-  cardDescColor      String           @default("#a3a3a3")
-  cardPriceColor     String           @default("#f59e0b")
-  cardBtnColor       String           @default("#f59e0b")
-  cardBtnTextColor   String           @default("#0a0a0a")
-  cartBgColor        String           @default("#171717")
-  cartTextColor      String           @default("#ededed")
-  cartPriceColor     String           @default("#f59e0b")
-  cartBtnColor       String           @default("#f59e0b")
-  cartBtnTextColor   String           @default("#0a0a0a")
+  owner              User                     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  whatsappPhone      String?
+  isActive           Boolean                  @default(true)
+  statusLabel        String                   @default("Activo")
+  bgColor            String                   @default("#0a0a0a")
+  menuTitleColor     String                   @default("#f59e0b")
+  searchBgColor      String                   @default("#171717")
+  searchBtnColor     String                   @default("#262626")
+  searchBtnTextColor String                   @default("#ededed")
+  cardBgColor        String                   @default("#171717")
+  cardTitleColor     String                   @default("#ededed")
+  cardDescColor      String                   @default("#a3a3a3")
+  cardPriceColor     String                   @default("#f59e0b")
+  cardBtnColor       String                   @default("#f59e0b")
+  cardBtnTextColor   String                   @default("#0a0a0a")
+  cartBgColor        String                   @default("#171717")
+  cartTextColor      String                   @default("#ededed")
+  cartPriceColor     String                   @default("#f59e0b")
+  cartBtnColor       String                   @default("#f59e0b")
+  cartBtnTextColor   String                   @default("#0a0a0a")
   users              UserRestaurant[]
   categories         Category[]
   products           Product[]
   orders             Order[]
-  createdAt          DateTime         @default(now())
-  updatedAt          DateTime         @updatedAt
+  monthlyVisits      RestaurantMonthlyVisit[]
+  createdAt          DateTime                 @default(now())
+  updatedAt          DateTime                 @updatedAt
+}
+
+model RestaurantMonthlyVisit {
+  id           String     @id @default(uuid())
+  restaurantId String
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  yearMonth    String     // Formato "YYYY-MM", ej: "2026-12"
+  visits       Int        @default(0)
+  updatedAt    DateTime   @updatedAt
+
+  @@unique([restaurantId, yearMonth])
+  @@index([restaurantId])
+  @@index([yearMonth])
 }
 
 model UserRestaurant {

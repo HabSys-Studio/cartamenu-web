@@ -3,7 +3,6 @@ import Credentials from 'next-auth/providers/credentials'
 import bcrypt from 'bcryptjs'
 import { prisma } from '@/lib/prisma'
 
-// Función auxiliar para obtener restaurantes del usuario
 async function getUserRestaurants(userId) {
   const memberships = await prisma.userRestaurant.findMany({
     where: { userId },
@@ -44,6 +43,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       credentials: {
         email: { label: 'Email', type: 'email' },
         password: { label: 'Contraseña', type: 'password' },
+        superadminName: { label: 'Nombre de Admin', type: 'text' },
       },
       async authorize(credentials) {
         const email =
@@ -52,6 +52,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             : ''
         const password =
           typeof credentials?.password === 'string' ? credentials.password : ''
+        const superadminName =
+          typeof credentials?.superadminName === 'string'
+            ? credentials.superadminName.trim()
+            : ''
 
         if (!email || !password) {
           return null
@@ -65,6 +69,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             email: true,
             password: true,
             role: true,
+            isActive: true,
             emailVerified: true,
           },
         })
@@ -73,9 +78,29 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           return null
         }
 
+        if (user.isActive === false) {
+          return null
+        }
+
         const isValidPassword = await bcrypt.compare(password, user.password)
         if (!isValidPassword) {
           return null
+        }
+
+        if (superadminName) {
+          if (user.role !== 'SUPERADMIN') {
+            return null
+          }
+          const expectedName = String(
+            process.env.SUPERADMIN_NAME || user.name || ''
+          ).trim()
+
+          if (
+            !expectedName ||
+            superadminName.toLowerCase() !== expectedName.toLowerCase()
+          ) {
+            return null
+          }
         }
 
         const restaurants = await getUserRestaurants(user.id)

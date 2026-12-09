@@ -3,7 +3,7 @@ import ProductCatalog from '@/components/ProductCatalog'
 import CartDrawer from '@/components/CartDrawer'
 import BillSplitterDrawer from '@/components/BillSplitterDrawer'
 import AutoRefresh from '@/components/AutoRefresh'
-import { getRestaurantBySlug } from '@/lib/restaurant'
+import { getRestaurantBySlug, recordRestaurantVisit } from '@/lib/restaurant'
 
 export const revalidate = 60
 
@@ -29,6 +29,8 @@ export default async function RestaurantMenuPage({ params }) {
       </div>
     )
   }
+
+  await recordRestaurantVisit(restaurant.id)
 
   const categories = restaurant.categories
 

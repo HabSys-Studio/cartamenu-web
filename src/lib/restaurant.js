@@ -14,6 +14,40 @@ const defaultTheme = {
   cardBtnTextColor: '#0a0a0a',
 }
 
+export function getMonthKeys(date = new Date()) {
+  const currentYear = date.getFullYear()
+  const currentMonth = date.getMonth() // 0-11
+
+  const currentKey = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}`
+
+  const prevDate = new Date(currentYear, currentMonth - 1, 1)
+  const prevKey = `${prevDate.getFullYear()}-${String(prevDate.getMonth() + 1).padStart(2, '0')}`
+
+  return { currentKey, prevKey }
+}
+
+export async function recordRestaurantVisit(restaurantId) {
+  if (!restaurantId) return
+  const { currentKey } = getMonthKeys()
+
+  await prisma.restaurantMonthlyVisit.upsert({
+    where: {
+      restaurantId_yearMonth: {
+        restaurantId,
+        yearMonth: currentKey,
+      },
+    },
+    update: {
+      visits: { increment: 1 },
+    },
+    create: {
+      restaurantId,
+      yearMonth: currentKey,
+      visits: 1,
+    },
+  })
+}
+
 /**
  * Obtiene todos los restaurantes de un usuario
  */
@@ -37,6 +71,9 @@ export async function getUserRestaurants(userId) {
     name: ur.restaurant.name,
     slug: ur.restaurant.slug,
     role: ur.role,
+    isActive: ur.restaurant.isActive,
+    statusLabel: ur.restaurant.statusLabel,
+    whatsappPhone: ur.restaurant.whatsappPhone,
     productCount: ur.restaurant._count.products,
     categoryCount: ur.restaurant._count.categories,
   }))
@@ -102,6 +139,9 @@ export async function getUserRestaurantAccess(userId, restaurantId) {
     name: userRestaurant.restaurant.name,
     slug: userRestaurant.restaurant.slug,
     role: userRestaurant.role,
+    isActive: userRestaurant.restaurant.isActive,
+    statusLabel: userRestaurant.restaurant.statusLabel,
+    whatsappPhone: userRestaurant.restaurant.whatsappPhone,
     bgColor: userRestaurant.restaurant.bgColor,
     menuTitleColor: userRestaurant.restaurant.menuTitleColor,
     searchBgColor: userRestaurant.restaurant.searchBgColor,

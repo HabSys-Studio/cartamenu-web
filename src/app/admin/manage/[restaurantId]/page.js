@@ -52,6 +52,8 @@ export default async function ManageRestaurantPage({ params }) {
 
   const totalProducts = products.length
   const activeCategories = categories.length
+  const displayStatus =
+    restaurant.statusLabel || (restaurant.isActive ? 'Activo' : 'Desactivado')
 
   return (
     <div className="min-h-screen bg-neutral-950 text-neutral-100 p-6 sm:p-10">
@@ -124,7 +126,13 @@ export default async function ManageRestaurantPage({ params }) {
           </div>
           <div className="bg-neutral-900 border border-neutral-800 rounded-xl p-4">
             <p className="text-xs text-neutral-400 font-semibold">Estado del Local</p>
-            <p className="text-2xl font-black text-emerald-400 mt-1">Activo</p>
+            <p
+              className={`text-2xl font-black mt-1 ${
+                restaurant.isActive ? 'text-emerald-400' : 'text-amber-400'
+              }`}
+            >
+              {displayStatus}
+            </p>
           </div>
         </div>
 

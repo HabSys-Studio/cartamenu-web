@@ -81,8 +81,11 @@ export default function CartDrawer({ settings, categories = [] }) {
   const accentColor = settings?.menuTitleColor || '#f59e0b'
   const itemBg = settings?.bgColor || '#0a0a0a'
 
-  // ⚠️ REEMPLAZAR CON EL NÚMERO REAL DEL COMERCIO CON CÓDIGO DE PAÍS (Ej: 549...)
-  const PHONE_NUMBER = '5493826000000'
+  const rawPhone = String(settings?.whatsappPhone || '5493826000000').replace(
+    /[^\d]/g,
+    ''
+  )
+  const PHONE_NUMBER = rawPhone || '5493826000000'
 
   const handleSendOrder = (e) => {
     e.preventDefault()

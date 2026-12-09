@@ -2,6 +2,7 @@
 
 import { AuthError } from 'next-auth'
 import { signIn } from '@/auth'
+import { prisma } from '@/lib/prisma'
 
 export async function loginAction(formData) {
   try {
@@ -10,6 +11,15 @@ export async function loginAction(formData) {
 
     if (!email || !password) {
       return { error: 'Todos los campos son requeridos.' }
+    }
+
+    const existingUser = await prisma.user.findUnique({
+      where: { email },
+      select: { isActive: true },
+    })
+
+    if (existingUser && existingUser.isActive === false) {
+      return { error: 'Esta cuenta se encuentra desactivada.' }
     }
 
     await signIn('credentials', {
