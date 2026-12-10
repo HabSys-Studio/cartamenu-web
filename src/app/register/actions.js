@@ -1,29 +1,44 @@
 'use server'
 
 import { prisma } from '@/lib/prisma'
+import { slugifyRestaurantName } from '@/lib/slug'
 import bcrypt from 'bcryptjs'
 import { revalidatePath } from 'next/cache'
 import crypto from 'crypto'
 import { sendEmailVerificationEmail } from '@/lib/email'
 
-function slugifyBase(text) {
-  const normalized = String(text || 'menu')
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
+async function generateUniqueCleanSlug(baseInput) {
+  const baseSlug = slugifyRestaurantName(baseInput)
+  let candidate = baseSlug
+  let counter = 2
 
-  return normalized || 'menu'
+  while (true) {
+    const existing = await prisma.restaurant.findUnique({
+      where: { slug: candidate },
+      select: { id: true },
+    })
+
+    if (!existing) {
+      return candidate
+    }
+
+    candidate = `${baseSlug}-${counter}`
+    counter += 1
+  }
 }
 
 export async function registerUser(prevState, formData) {
+  const rawBusinessName = formData.get('businessName')
+  const rawWhatsapp = formData.get('whatsapp')
   const rawName = formData.get('name')
   const rawEmail = formData.get('email')
   const rawConfirmEmail = formData.get('confirmEmail')
   const rawPassword = formData.get('password')
   const rawConfirmPassword = formData.get('confirmPassword')
 
+  const businessName =
+    typeof rawBusinessName === 'string' ? rawBusinessName.trim() : ''
+  const whatsapp = typeof rawWhatsapp === 'string' ? rawWhatsapp.trim() : ''
   const name = typeof rawName === 'string' ? rawName.trim() : ''
   const email = typeof rawEmail === 'string' ? rawEmail.trim().toLowerCase() : ''
   const confirmEmail =
@@ -33,6 +48,8 @@ export async function registerUser(prevState, formData) {
     typeof rawConfirmPassword === 'string' ? rawConfirmPassword : ''
 
   const formValues = {
+    businessName,
+    whatsapp,
     name,
     email,
     confirmEmail,
@@ -40,7 +57,15 @@ export async function registerUser(prevState, formData) {
     confirmPassword,
   }
 
-  if (!name || !email || !confirmEmail || !password || !confirmPassword) {
+  if (
+    !businessName ||
+    !whatsapp ||
+    !name ||
+    !email ||
+    !confirmEmail ||
+    !password ||
+    !confirmPassword
+  ) {
     return {
       success: false,
       error: 'Todos los campos son requeridos.',
@@ -87,11 +112,7 @@ export async function registerUser(prevState, formData) {
   const hashedPassword = await bcrypt.hash(password, 12)
   const verificationToken = crypto.randomBytes(32).toString('hex')
   const expires = new Date(Date.now() + 24 * 60 * 60 * 1000)
-
-  const restaurantName = name ? `Carta de ${name}` : 'Mi Restaurante'
-  const baseSlug = slugifyBase(name || email.split('@')[0])
-  const uniqueSuffix = crypto.randomBytes(3).toString('hex')
-  const restaurantSlug = `${baseSlug}-${uniqueSuffix}`
+  const restaurantSlug = await generateUniqueCleanSlug(businessName)
 
   try {
     await prisma.$transaction(async (tx) => {
@@ -99,6 +120,7 @@ export async function registerUser(prevState, formData) {
         data: {
           name,
           email,
+          phone: whatsapp,
           password: hashedPassword,
           role: 'USER',
           plan: 'FREE',
@@ -109,7 +131,7 @@ export async function registerUser(prevState, formData) {
 
       const createdRestaurant = await tx.restaurant.create({
         data: {
-          name: restaurantName,
+          name: businessName,
           slug: restaurantSlug,
           ownerId: createdUser.id,
         },
@@ -141,6 +163,7 @@ export async function registerUser(prevState, formData) {
 
     revalidatePath('/')
     revalidatePath('/admin')
+    revalidatePath('/superadmin')
 
     return {
       success: true,

@@ -4,13 +4,44 @@ import { useActionState, useState } from 'react'
 import Link from 'next/link'
 import { registerUser } from './actions'
 
-function PasswordInput({ name, label, placeholder, defaultValue }) {
+function InfoTooltip({ text }) {
+  const [open, setOpen] = useState(false)
+
+  return (
+    <span className="relative inline-flex items-center ml-1.5 align-middle">
+      <button
+        type="button"
+        onClick={() => setOpen((prev) => !prev)}
+        onMouseEnter={() => setOpen(true)}
+        onMouseLeave={() => setOpen(false)}
+        onFocus={() => setOpen(true)}
+        onBlur={() => setOpen(false)}
+        aria-label="Más información"
+        className="w-4 h-4 rounded-full border border-neutral-500 text-[10px] font-black text-neutral-300 hover:border-amber-400 hover:text-amber-400 flex items-center justify-center leading-none transition focus:outline-none"
+      >
+        i
+      </button>
+
+      {open && (
+        <span
+          role="tooltip"
+          className="fixed sm:absolute z-50 left-4 right-4 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 bottom-6 sm:bottom-full sm:mb-2 w-auto sm:w-72 p-3 rounded-xl bg-neutral-950 border border-amber-500/50 text-[11px] font-normal normal-case tracking-normal text-neutral-200 shadow-2xl leading-relaxed"
+        >
+          {text}
+        </span>
+      )}
+    </span>
+  )
+}
+
+function PasswordInput({ name, label, infoText, placeholder, defaultValue }) {
   const [show, setShow] = useState(false)
 
   return (
     <div>
-      <label className="block text-xs font-bold text-neutral-300 mb-1.5 uppercase tracking-wider">
-        {label}
+      <label className="flex items-center text-xs font-bold text-neutral-300 mb-1.5 uppercase tracking-wider">
+        <span>{label}</span>
+        {infoText && <InfoTooltip text={infoText} />}
       </label>
       <div className="relative">
         <input
@@ -54,6 +85,20 @@ export default function RegisterPage() {
           </p>
         </div>
 
+        <div className="mb-5 p-3.5 bg-amber-950/35 border border-amber-700/60 rounded-xl text-amber-200 text-xs leading-relaxed space-y-1">
+          <p className="font-bold text-amber-400">
+            Aviso sobre el nombre del local y su enlace:
+          </p>
+          <p>
+            El enlace público se genera con el nombre elegido (por ejemplo,{' '}
+            <strong>Yaya Bar</strong> → <strong>/yaya-bar</strong>). Si en el
+            futuro se decide cambiar el nombre del local, cambiará el enlace y
+            deberán reimprimirse los códigos QR. Al abrir un nuevo cliente, desde
+            soporte técnico te acompañaremos coordinando juntos este punto y si
+            luego necesita actualizar el nombre estaremos ayudandote.
+          </p>
+        </div>
+
         {state?.error && (
           <div className="mb-4 p-3 bg-rose-950/50 border border-rose-800/80 rounded-xl text-rose-300 text-sm font-medium text-center">
             {state.error}
@@ -62,8 +107,39 @@ export default function RegisterPage() {
 
         <form action={formAction} className="space-y-4">
           <div>
-            <label className="block text-xs font-bold text-neutral-300 mb-1.5 uppercase tracking-wider">
-              Nombre y Apellido
+            <label className="flex items-center text-xs font-bold text-neutral-300 mb-1.5 uppercase tracking-wider">
+              <span>Nombre de Local o Negocio</span>
+              <InfoTooltip text="Nombre con el que se mostrará la carta al público. El enlace se genera con el nombre elegido (por ejemplo, Yaya Bar → /yaya-bar). Si en el futuro se decide cambiar el nombre del local, cambiará el enlace y deberán reimprimirse los códigos QR. Al abrir un nuevo cliente, desde soporte técnico te acompañaremos coordinando juntos este punto y si luego necesita actualizar el nombre estaremos ayudandote" />
+            </label>
+            <input
+              name="businessName"
+              type="text"
+              required
+              defaultValue={state?.formValues?.businessName ?? ''}
+              placeholder="Ej: Yaya Bar"
+              className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-4 py-3 text-sm text-neutral-100 focus:border-amber-500 outline-none transition"
+            />
+          </div>
+
+          <div>
+            <label className="flex items-center text-xs font-bold text-neutral-300 mb-1.5 uppercase tracking-wider">
+              <span>Contacto de WhatsApp</span>
+              <InfoTooltip text="Teléfono de contacto del titular para comunicación y soporte técnico directo con el administrador de la plataforma." />
+            </label>
+            <input
+              name="whatsapp"
+              type="tel"
+              required
+              defaultValue={state?.formValues?.whatsapp ?? ''}
+              placeholder="Ej: +54 9 383 4000000"
+              className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-4 py-3 text-sm text-neutral-100 focus:border-amber-500 outline-none transition"
+            />
+          </div>
+
+          <div>
+            <label className="flex items-center text-xs font-bold text-neutral-300 mb-1.5 uppercase tracking-wider">
+              <span>Nombre y Apellido</span>
+              <InfoTooltip text="Nombre completo del titular" />
             </label>
             <input
               name="name"
@@ -76,8 +152,9 @@ export default function RegisterPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-neutral-300 mb-1.5 uppercase tracking-wider">
-              Correo Administrador
+            <label className="flex items-center text-xs font-bold text-neutral-300 mb-1.5 uppercase tracking-wider">
+              <span>Correo Administrador</span>
+              <InfoTooltip text="E-mail administrativo, para recibir novedades o realizar operaciones administrativas de la cuenta" />
             </label>
             <input
               name="email"
@@ -90,8 +167,9 @@ export default function RegisterPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-neutral-300 mb-1.5 uppercase tracking-wider">
-              Confirmar Correo
+            <label className="flex items-center text-xs font-bold text-neutral-300 mb-1.5 uppercase tracking-wider">
+              <span>Confirmar Correo</span>
+              <InfoTooltip text="Repetir correo electronico" />
             </label>
             <input
               name="confirmEmail"
@@ -106,6 +184,7 @@ export default function RegisterPage() {
           <PasswordInput
             name="password"
             label="Contraseña"
+            infoText="Contraseña de la cuenta"
             placeholder="••••••••"
             defaultValue={state?.formValues?.password ?? ''}
           />
@@ -113,6 +192,7 @@ export default function RegisterPage() {
           <PasswordInput
             name="confirmPassword"
             label="Confirmar Contraseña"
+            infoText="Repetir contraseña"
             placeholder="••••••••"
             defaultValue={state?.formValues?.confirmPassword ?? ''}
           />
@@ -148,7 +228,7 @@ export default function RegisterPage() {
               </div>
             )}
             <p className="text-emerald-200 text-sm mb-3">
-              Te enviamos un correo de verificación a tu bandeja de entrada. Revisá también la carpeta de spam.
+              Te enviamos un correo de verificación a tu bandeja de entrada. Si no lo ves allí, revisá la carpeta de spam o correo no deseado.
             </p>
             <Link
               href="/login"

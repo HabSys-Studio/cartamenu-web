@@ -24,12 +24,14 @@ export default function SuperadminRestaurantsTable({ restaurants = [] }) {
       const name = String(r.name || '').toLowerCase()
       const slug = String(r.slug || '').toLowerCase()
       const ownerEmail = String(r.owner?.email || '').toLowerCase()
+      const ownerPhone = String(r.owner?.phone || '').toLowerCase()
       const ownerName = String(r.owner?.name || '').toLowerCase()
       const status = String(r.statusLabel || '').toLowerCase()
       return (
         name.includes(q) ||
         slug.includes(q) ||
         ownerEmail.includes(q) ||
+        ownerPhone.includes(q) ||
         ownerName.includes(q) ||
         status.includes(q)
       )
@@ -43,7 +45,7 @@ export default function SuperadminRestaurantsTable({ restaurants = [] }) {
           type="text"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Buscar por nombre del local, cliente, email o estado..."
+          placeholder="Buscar por nombre del local, cliente, email, WhatsApp o estado..."
           className="w-full sm:max-w-md bg-neutral-900 border border-neutral-800 focus:border-amber-500 text-neutral-100 rounded-xl px-4 py-2.5 text-xs outline-none transition"
         />
         <p className="text-xs text-neutral-400">
@@ -70,6 +72,9 @@ export default function SuperadminRestaurantsTable({ restaurants = [] }) {
                 </th>
                 <th className="px-4 py-3 text-xs font-bold text-neutral-400 uppercase">
                   Propietario
+                </th>
+                <th className="px-4 py-3 text-xs font-bold text-neutral-400 uppercase">
+                  WhatsApp Titular
                 </th>
                 <th className="px-4 py-3 text-xs font-bold text-neutral-400 uppercase">
                   Productos
@@ -102,6 +107,9 @@ export default function SuperadminRestaurantsTable({ restaurants = [] }) {
                     </td>
                     <td className="px-4 py-3 text-neutral-400 text-sm">
                       {r.owner?.email || 'Sin asignar'}
+                    </td>
+                    <td className="px-4 py-3 text-neutral-300 text-sm">
+                      {r.owner?.phone || 'Sin registrar'}
                     </td>
                     <td className="px-4 py-3 text-neutral-400 text-sm">
                       {r.productCount}

@@ -56,20 +56,6 @@ export default function CreateRestaurantPage() {
           </h1>
         </div>
 
-        <div className="mb-5 p-3.5 bg-amber-950/35 border border-amber-700/60 rounded-xl text-amber-200 text-xs leading-relaxed space-y-1">
-          <p className="font-bold text-amber-400">
-            Aviso importante antes de elegir el nombre del local:
-          </p>
-          <p>
-            El enlace público se genera con el nombre elegido (por ejemplo,{' '}
-            <strong>Yaya Bar</strong> → <strong>/yaya-bar</strong>). Si en el
-            futuro se decide cambiar el nombre del local, cambiará el enlace y
-            deberán reimprimirse los códigos QR. Al abrir un nuevo cliente,
-            coordinamos juntos este punto y te acompaño si luego necesita
-            actualizar el nombre.
-          </p>
-        </div>
-
         {state?.error && (
           <div className="mb-4 p-3 bg-rose-950/50 border border-rose-800/80 rounded-xl text-rose-300 text-sm font-medium text-center">
             {state.error}
