@@ -85,20 +85,6 @@ export default function RegisterPage() {
           </p>
         </div>
 
-        <div className="mb-5 p-3.5 bg-amber-950/35 border border-amber-700/60 rounded-xl text-amber-200 text-xs leading-relaxed space-y-1">
-          <p className="font-bold text-amber-400">
-            Aviso sobre el nombre del local y su enlace:
-          </p>
-          <p>
-            El enlace público se genera con el nombre elegido (por ejemplo,{' '}
-            <strong>Yaya Bar</strong> → <strong>/yaya-bar</strong>). Si en el
-            futuro se decide cambiar el nombre del local, cambiará el enlace y
-            deberán reimprimirse los códigos QR. Al abrir un nuevo cliente, desde
-            soporte técnico te acompañaremos coordinando juntos este punto y si
-            luego necesita actualizar el nombre estaremos ayudandote.
-          </p>
-        </div>
-
         {state?.error && (
           <div className="mb-4 p-3 bg-rose-950/50 border border-rose-800/80 rounded-xl text-rose-300 text-sm font-medium text-center">
             {state.error}
@@ -123,21 +109,6 @@ export default function RegisterPage() {
 
           <div>
             <label className="flex items-center text-xs font-bold text-neutral-300 mb-1.5 uppercase tracking-wider">
-              <span>Contacto de WhatsApp</span>
-              <InfoTooltip text="Teléfono de contacto del titular para comunicación y soporte técnico directo con el administrador de la plataforma." />
-            </label>
-            <input
-              name="whatsapp"
-              type="tel"
-              required
-              defaultValue={state?.formValues?.whatsapp ?? ''}
-              placeholder="Ej: +54 9 383 4000000"
-              className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-4 py-3 text-sm text-neutral-100 focus:border-amber-500 outline-none transition"
-            />
-          </div>
-
-          <div>
-            <label className="flex items-center text-xs font-bold text-neutral-300 mb-1.5 uppercase tracking-wider">
               <span>Nombre y Apellido</span>
               <InfoTooltip text="Nombre completo del titular" />
             </label>
@@ -147,6 +118,21 @@ export default function RegisterPage() {
               required
               defaultValue={state?.formValues?.name ?? ''}
               placeholder="Ej: Juan Pérez"
+              className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-4 py-3 text-sm text-neutral-100 focus:border-amber-500 outline-none transition"
+            />
+          </div>
+
+          <div>
+            <label className="flex items-center text-xs font-bold text-neutral-300 mb-1.5 uppercase tracking-wider">
+              <span>Contacto de WhatsApp</span>
+              <InfoTooltip text="Teléfono de contacto del titular para comunicación y soporte técnico directo con el administrador de la plataforma." />
+            </label>
+            <input
+              name="whatsapp"
+              type="tel"
+              required
+              defaultValue={state?.formValues?.whatsapp ?? ''}
+              placeholder="Ej: +54 9 383 4000000"
               className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-4 py-3 text-sm text-neutral-100 focus:border-amber-500 outline-none transition"
             />
           </div>
