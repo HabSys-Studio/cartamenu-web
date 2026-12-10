@@ -56,8 +56,10 @@ export async function updateRestaurantSuperadminAction(formData) {
     const ownerEmail = String(formData.get('ownerEmail') || '')
       .trim()
       .toLowerCase()
+    const ownerPhone = String(formData.get('ownerPhone') || '').trim()
     const newPassword = String(formData.get('newPassword') || '')
     const whatsappPhone = String(formData.get('whatsappPhone') || '').trim()
+    const cartEnabled = String(formData.get('cartEnabled') || 'false') === 'true'
     const statusMode = String(formData.get('statusMode') || 'ACTIVE').trim()
     const rawStatusLabel = String(formData.get('statusLabel') || '').trim()
 
@@ -99,6 +101,7 @@ export async function updateRestaurantSuperadminAction(formData) {
           name: restaurantName,
           slug: nextSlug,
           whatsappPhone: whatsappPhone || null,
+          cartEnabled,
           isActive,
           statusLabel: computedStatusLabel,
         },
@@ -107,6 +110,7 @@ export async function updateRestaurantSuperadminAction(formData) {
       if (ownerId) {
         const userUpdateData = {
           isActive,
+          phone: ownerPhone || null,
         }
 
         if (ownerEmail) {

@@ -36,6 +36,7 @@ export default async function SuperadminRestaurantDetailPage({ params }) {
           id: true,
           name: true,
           email: true,
+          phone: true,
           isActive: true,
         },
       },
@@ -71,6 +72,7 @@ export default async function SuperadminRestaurantDetailPage({ params }) {
     name: r.name,
     slug: r.slug,
     whatsappPhone: r.whatsappPhone || '',
+    cartEnabled: Boolean(r.cartEnabled),
     isActive: r.isActive,
     statusLabel: r.statusLabel,
     owner: r.owner,
@@ -97,7 +99,7 @@ export default async function SuperadminRestaurantDetailPage({ params }) {
               Gestión de Local - {enrichedRestaurant.name}
             </h1>
             <p className="text-xs text-neutral-400 mt-1">
-              Control de cuenta, prórroga/estado, WhatsApp de pedidos y visitas mensuales.
+              Control de cuenta, prórroga/estado, carrito, WhatsApp y visitas mensuales.
             </p>
           </div>
 

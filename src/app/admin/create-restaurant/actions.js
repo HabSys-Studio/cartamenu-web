@@ -92,6 +92,7 @@ export async function createRestaurantAction(prevState, formData) {
           name,
           slug,
           ownerId: owner.id,
+          cartEnabled: false,
         },
       })
 

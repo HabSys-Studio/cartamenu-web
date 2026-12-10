@@ -3,7 +3,16 @@
 import { useState, useEffect, useMemo } from 'react'
 import { useCartStore } from '@/store/useCartStore'
 
-export default function CartDrawer({ settings, categories = [] }) {
+export default function CartDrawer({
+  settings,
+  categories = [],
+  cartEnabled = false,
+}) {
+  const isCartActive =
+    typeof cartEnabled === 'boolean'
+      ? cartEnabled
+      : Boolean(settings?.cartEnabled)
+
   const [isOpen, setIsOpen] = useState(false)
   const [mounted, setMounted] = useState(false)
   const [customerName, setCustomerName] = useState('')
@@ -23,6 +32,12 @@ export default function CartDrawer({ settings, categories = [] }) {
   useEffect(() => {
     setMounted(true)
   }, [])
+
+  useEffect(() => {
+    if (!isCartActive && isOpen) {
+      setIsOpen(false)
+    }
+  }, [isCartActive, isOpen])
 
   // Mapa actualizado de disponibilidad/precios desde categorías
   const liveProductsMap = useMemo(() => {
@@ -59,7 +74,7 @@ export default function CartDrawer({ settings, categories = [] }) {
     })
   }, [cart, liveProductsMap])
 
-  if (!mounted) return null
+  if (!mounted || !isCartActive) return null
 
   const totalItems = getTotalItems()
   const availableItems = enrichedCart.filter((item) => item.available)

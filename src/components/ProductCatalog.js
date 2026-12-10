@@ -4,7 +4,16 @@ import { useState, useMemo } from 'react'
 import ProductCard from './ProductCard'
 import Toast from './Toast'
 
-export default function ProductCatalog({ categories = [], settings }) {
+export default function ProductCatalog({
+  categories = [],
+  settings,
+  cartEnabled = false,
+}) {
+  const isCartActive =
+    typeof cartEnabled === 'boolean'
+      ? cartEnabled
+      : Boolean(settings?.cartEnabled)
+
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedCategory, setSelectedCategory] = useState('all')
   const [hideOutStock, setHideOutStock] = useState(false)
@@ -12,6 +21,7 @@ export default function ProductCatalog({ categories = [], settings }) {
   const [showToast, setShowToast] = useState(false)
 
   const triggerToast = (productName) => {
+    if (!isCartActive) return
     setToastMessage(`¡"${productName}" agregado al carrito! 🛒`)
     setShowToast(true)
     setTimeout(() => {
@@ -58,11 +68,13 @@ export default function ProductCatalog({ categories = [], settings }) {
 
   return (
     <div className="space-y-8">
-      <Toast
-        message={toastMessage}
-        isVisible={showToast}
-        onClose={() => setShowToast(false)}
-      />
+      {isCartActive && (
+        <Toast
+          message={toastMessage}
+          isVisible={showToast}
+          onClose={() => setShowToast(false)}
+        />
+      )}
 
       <div
         className="border rounded-2xl p-4 sm:p-6 shadow-xl space-y-4 transition-colors"
@@ -185,6 +197,7 @@ export default function ProductCatalog({ categories = [], settings }) {
                   key={product.id}
                   product={product}
                   settings={settings}
+                  cartEnabled={isCartActive}
                   onAddToCart={() => triggerToast(product.name)}
                 />
               ))}

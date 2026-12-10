@@ -39,10 +39,12 @@ export default function SuperadminColumnCard({ restaurant }) {
 
   const [restaurantName, setRestaurantName] = useState(restaurant.name || '')
   const [ownerEmail, setOwnerEmail] = useState(restaurant.owner?.email || '')
+  const [ownerPhone, setOwnerPhone] = useState(restaurant.owner?.phone || '')
   const [newPassword, setNewPassword] = useState('')
   const [whatsappPhone, setWhatsappPhone] = useState(
     restaurant.whatsappPhone || ''
   )
+  const [cartEnabled, setCartEnabled] = useState(Boolean(restaurant.cartEnabled))
   const [statusMode, setStatusMode] = useState(initialMode)
   const [statusLabel, setStatusLabel] = useState(
     restaurant.statusLabel ||
@@ -81,8 +83,10 @@ export default function SuperadminColumnCard({ restaurant }) {
     formData.set('ownerId', restaurant.owner?.id || '')
     formData.set('restaurantName', restaurantName)
     formData.set('ownerEmail', ownerEmail)
+    formData.set('ownerPhone', ownerPhone)
     formData.set('newPassword', newPassword)
     formData.set('whatsappPhone', whatsappPhone)
+    formData.set('cartEnabled', cartEnabled ? 'true' : 'false')
     formData.set('statusMode', statusMode)
     formData.set('statusLabel', statusLabel)
 
@@ -227,6 +231,19 @@ export default function SuperadminColumnCard({ restaurant }) {
 
         <div>
           <label className="block text-xs font-bold text-neutral-300 mb-1.5 uppercase tracking-wider">
+            Contacto de WhatsApp del titular (Soporte Técnico)
+          </label>
+          <input
+            type="text"
+            value={ownerPhone}
+            onChange={(e) => setOwnerPhone(e.target.value)}
+            placeholder="Ej: +54 9 383 4000000"
+            className="w-full bg-neutral-950 border border-neutral-800 focus:border-amber-500 text-neutral-100 rounded-xl p-3 text-sm outline-none transition"
+          />
+        </div>
+
+        <div>
+          <label className="block text-xs font-bold text-neutral-300 mb-1.5 uppercase tracking-wider">
             Contraseña (dejar vacío para mantener la actual, o escribir nueva)
           </label>
           <input
@@ -249,6 +266,36 @@ export default function SuperadminColumnCard({ restaurant }) {
             placeholder="5493826000000"
             className="w-full bg-neutral-950 border border-neutral-800 focus:border-amber-500 text-neutral-100 rounded-xl p-3 text-sm outline-none transition"
           />
+        </div>
+
+        <div>
+          <label className="block text-xs font-bold text-neutral-300 mb-1.5 uppercase tracking-wider">
+            Carrito de pedidos en la carta
+          </label>
+          <button
+            type="button"
+            onClick={() => setCartEnabled((prev) => !prev)}
+            className={`w-full py-3 px-4 rounded-xl text-xs font-black border transition flex items-center justify-between ${
+              cartEnabled
+                ? 'bg-emerald-950/50 text-emerald-300 border-emerald-700/70 hover:bg-emerald-950/70'
+                : 'bg-neutral-950 text-neutral-300 border-neutral-800 hover:border-neutral-700'
+            }`}
+          >
+            <span>
+              {cartEnabled
+                ? 'Carrito HABILITADO (visible en la carta)'
+                : 'Carrito DESHABILITADO (oculto en la carta)'}
+            </span>
+            <span
+              className={`px-2.5 py-1 rounded-lg text-[11px] font-black ${
+                cartEnabled
+                  ? 'bg-emerald-500 text-neutral-950'
+                  : 'bg-neutral-800 text-neutral-400'
+              }`}
+            >
+              {cartEnabled ? 'Habilitado' : 'Deshabilitado'}
+            </span>
+          </button>
         </div>
 
         <div className="space-y-3 pt-1">

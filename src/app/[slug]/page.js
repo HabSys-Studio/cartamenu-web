@@ -57,6 +57,7 @@ export default async function RestaurantMenuPage({ params }) {
   await recordRestaurantVisit(restaurant.id)
 
   const categories = restaurant.categories
+  const cartEnabled = Boolean(restaurant.cartEnabled)
 
   const customStyles = {
     backgroundColor: restaurant.bgColor || '#0a0a0a',
@@ -91,7 +92,11 @@ export default async function RestaurantMenuPage({ params }) {
       </header>
 
       <main className="max-w-6xl mx-auto px-6 mt-8">
-        <ProductCatalog categories={categories} settings={restaurant} />
+        <ProductCatalog
+          categories={categories}
+          settings={restaurant}
+          cartEnabled={cartEnabled}
+        />
       </main>
 
       <footer className="max-w-6xl mx-auto px-6 mt-12 pt-6 border-t border-neutral-800/60 flex items-center justify-between text-xs text-neutral-500">
@@ -101,7 +106,11 @@ export default async function RestaurantMenuPage({ params }) {
         </Link>
       </footer>
 
-      <CartDrawer settings={restaurant} categories={categories} />
+      <CartDrawer
+        settings={restaurant}
+        categories={categories}
+        cartEnabled={cartEnabled}
+      />
     </div>
   )
 }

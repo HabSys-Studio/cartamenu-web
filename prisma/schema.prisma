@@ -36,6 +36,7 @@ model Restaurant {
   ownerId            String
   owner              User                     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   whatsappPhone      String?
+  cartEnabled        Boolean                  @default(false)
   isActive           Boolean                  @default(true)
   statusLabel        String                   @default("Activo")
   bgColor            String                   @default("#0a0a0a")

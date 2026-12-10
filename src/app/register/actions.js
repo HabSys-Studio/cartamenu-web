@@ -134,6 +134,7 @@ export async function registerUser(prevState, formData) {
           name: businessName,
           slug: restaurantSlug,
           ownerId: createdUser.id,
+          cartEnabled: false,
         },
       })
 
