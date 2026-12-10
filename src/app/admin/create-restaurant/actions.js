@@ -3,21 +3,11 @@
 import crypto from 'crypto'
 import bcrypt from 'bcryptjs'
 import { prisma } from '@/lib/prisma'
+import { slugifyRestaurantName } from '@/lib/slug'
 import { revalidatePath } from 'next/cache'
 import { auth } from '@/auth'
 
 const ALLOWED_PLATFORM_ROLES = ['ADMIN', 'SUPERADMIN']
-
-export function slugifyRestaurantName(text) {
-  const normalized = String(text || '')
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-
-  return normalized || 'local'
-}
 
 async function generateUniqueCleanSlug(baseInput, excludeRestaurantId = null) {
   const baseSlug = slugifyRestaurantName(baseInput)
