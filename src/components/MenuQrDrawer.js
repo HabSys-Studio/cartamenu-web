@@ -5,7 +5,7 @@ import QRCode from 'qrcode'
 
 export default function MenuQrDrawer({
   slug = '',
-  restaurantName = 'Carta Menú',
+  restaurantName = 'VENTIA',
   variant = 'public', // 'public' | 'admin'
   settings = {},
 }) {
@@ -51,10 +51,10 @@ export default function MenuQrDrawer({
   const handleDownloadQr = useCallback(() => {
     if (!qrDataUrl) return
     const safeSlug =
-      String(slug || restaurantName || 'carta-menu')
+      String(slug || restaurantName || 'ventia-catalogo')
         .toLowerCase()
         .replace(/[^a-z0-9-_]+/g, '-')
-        .replace(/^-+|-+$/g, '') || 'carta-menu'
+        .replace(/^-+|-+$/g, '') || 'ventia-catalogo'
 
     const link = document.createElement('a')
     link.href = qrDataUrl
@@ -122,7 +122,7 @@ export default function MenuQrDrawer({
         onClick={() => setIsOpen(true)}
         className={triggerClass}
         style={triggerStyle}
-        title="Ver y descargar código QR de la carta"
+        title="Ver y descargar código QR del Catálogo Digital"
       >
         <span>QR</span>
       </button>
@@ -160,7 +160,7 @@ export default function MenuQrDrawer({
                     className="text-xl font-bold"
                     style={{ color: accentColor }}
                   >
-                    Código QR de la Carta
+                    Código QR del Catálogo Digital
                   </h2>
                   <p
                     className="text-xs opacity-75 mt-0.5 truncate"
@@ -191,8 +191,8 @@ export default function MenuQrDrawer({
                   className="text-xs font-semibold opacity-85"
                   style={{ color: textColor }}
                 >
-                  Escaneá este código para abrir el menú en vivo desde el
-                  celular:
+                  Escaneá este código para abrir el Catálogo Digital en vivo
+                  desde el celular:
                 </p>
 
                 <div className="bg-white p-3.5 rounded-xl shadow-lg w-60 h-60 flex items-center justify-center">
@@ -232,7 +232,9 @@ export default function MenuQrDrawer({
                         color: textColor,
                       }}
                     >
-                      {copiedUrl ? '✓ Enlace copiado' : 'Copiar enlace del menú'}
+                      {copiedUrl
+                        ? '✓ Enlace copiado'
+                        : 'Copiar enlace del Catálogo Digital'}
                     </button>
                   </div>
                 )}

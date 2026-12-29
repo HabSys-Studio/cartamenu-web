@@ -23,8 +23,8 @@ function formatMoneyAR(value, includeDecimalsForFractions = true) {
 
 export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
   const storageKey = useMemo(() => {
-    const identifier = settings?.slug || settings?.id || settings?.name || 'menu'
-    return `cartamenu_bill_splitter_v1_${String(identifier).toLowerCase()}`
+    const identifier = settings?.slug || settings?.id || settings?.name || 'catalogo'
+    return `ventia_bill_splitter_v1_${String(identifier).toLowerCase()}`
   }, [settings?.slug, settings?.id, settings?.name])
 
   const [isOpen, setIsOpen] = useState(false)
@@ -43,7 +43,7 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
   const [selectedCatalogProductId, setSelectedCatalogProductId] = useState('')
   const [catalogAddQty, setCatalogAddQty] = useState(1)
 
-  // Productos precargados en la mesa
+  // Productos precargados en el comercio
   const [accountProducts, setAccountProducts] = useState([])
   const [showAccountProductsDropdown, setShowAccountProductsDropdown] =
     useState(false)
@@ -613,7 +613,9 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
   }, [people, paidByPersonId])
 
   const handleCopySummary = async () => {
-    const lines = [`🧾 *HACER CUENTAS — ${settings?.name || 'CARTA MENÚ'}*`]
+    const lines = [
+      `🧾 *HACER CUENTAS — ${settings?.name || 'VENTIA CATÁLOGO DIGITAL'}*`,
+    ]
 
     people.forEach((person, idx) => {
       const displayName = person.name.trim() || `Participante ${idx + 1}`
@@ -708,9 +710,9 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
             borderColor: headerBtnBorder,
             backgroundColor: headerBtnBg,
           }}
-          title="Copiar enlace de la carta"
+          title="Copiar enlace del Catálogo Digital"
         >
-          <span>{copiedLink ? '✓ Link copiado' : '🔗 Compartir carta'}</span>
+          <span>{copiedLink ? '✓ Link copiado' : '🔗 Compartir catálogo'}</span>
         </button>
 
         <button
@@ -1148,9 +1150,9 @@ export default function BillSplitterDrawer({ settings = {}, categories = [] }) {
                   className="text-[11px] leading-relaxed opacity-75 pt-0.5"
                   style={{ color: textColor }}
                 >
-                  (*En caso de compartir el gasto de uno o mas productos,
-                  agregarlo aquí manualmente, para que se pudiera realizar el
-                  cálculo correspondiente.)
+                  (*En caso de compartir el gasto de uno o más productos,
+                  agregarlo aquí manualmente, para poder realizar el cálculo
+                  correspondiente.)
                 </p>
               </div>
 
