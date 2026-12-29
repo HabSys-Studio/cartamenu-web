@@ -84,7 +84,7 @@ export default function ProductCatalog({
           <div className="md:col-span-7 relative">
             <input
               type="text"
-              placeholder="🔍 Buscar plato, bebida o ingrediente..."
+              placeholder="🔍 Buscar producto o descripción..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full bg-neutral-950 border rounded-xl px-4 py-3 text-sm transition focus:outline-none"

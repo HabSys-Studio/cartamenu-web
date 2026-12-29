@@ -150,13 +150,13 @@ export default function SuperadminColumnCard({ restaurant }) {
             target="_blank"
             className="text-xs font-bold text-neutral-200 bg-neutral-950 border border-neutral-800 hover:border-neutral-700 px-3.5 py-2 rounded-xl transition"
           >
-            Ver Carta ↗
+            Ver Catálogo ↗
           </Link>
           <Link
             href={`/admin/manage/${restaurant.id}`}
             className="text-xs font-bold text-amber-400 bg-neutral-950 border border-neutral-800 hover:border-amber-500/50 px-3.5 py-2 rounded-xl transition"
           >
-            Panel Local
+            Panel Comercio
           </Link>
         </div>
       </div>
@@ -202,7 +202,7 @@ export default function SuperadminColumnCard({ restaurant }) {
       <div className="space-y-4">
         <div>
           <label className="block text-xs font-bold text-neutral-300 mb-1.5 uppercase tracking-wider">
-            Nombre del local
+            Nombre del comercio o local
           </label>
           <input
             type="text"
@@ -212,7 +212,7 @@ export default function SuperadminColumnCard({ restaurant }) {
             className="w-full bg-neutral-950 border border-neutral-800 focus:border-amber-500 text-neutral-100 rounded-xl p-3 text-sm outline-none transition"
           />
           <p className="text-[11px] text-neutral-400 mt-1">
-            Si modificás el nombre del local, se actualizará su URL pública y será necesario reimprimir los QR si ya estaban impresos.
+            Si modificás el nombre del comercio, se actualizará su URL pública y será necesario reimprimir los QR si ya estaban impresos.
           </p>
         </div>
 
@@ -224,7 +224,7 @@ export default function SuperadminColumnCard({ restaurant }) {
             type="email"
             value={ownerEmail}
             onChange={(e) => setOwnerEmail(e.target.value)}
-            placeholder="correo@restaurante.com"
+            placeholder="admin@tu-comercio.com"
             className="w-full bg-neutral-950 border border-neutral-800 focus:border-amber-500 text-neutral-100 rounded-xl p-3 text-sm outline-none transition"
           />
         </div>
@@ -270,7 +270,7 @@ export default function SuperadminColumnCard({ restaurant }) {
 
         <div>
           <label className="block text-xs font-bold text-neutral-300 mb-1.5 uppercase tracking-wider">
-            Carrito de pedidos en la carta
+            Carrito de pedidos en el Catálogo Digital
           </label>
           <button
             type="button"
@@ -283,8 +283,8 @@ export default function SuperadminColumnCard({ restaurant }) {
           >
             <span>
               {cartEnabled
-                ? 'Carrito HABILITADO (visible en la carta)'
-                : 'Carrito DESHABILITADO (oculto en la carta)'}
+                ? 'Carrito HABILITADO (visible en el Catálogo Digital)'
+                : 'Carrito DESHABILITADO (oculto en el Catálogo Digital)'}
             </span>
             <span
               className={`px-2.5 py-1 rounded-lg text-[11px] font-black ${
@@ -300,7 +300,7 @@ export default function SuperadminColumnCard({ restaurant }) {
 
         <div className="space-y-3 pt-1">
           <label className="block text-xs font-bold text-neutral-300 uppercase tracking-wider">
-            Estado de cuenta Admin / Local
+            Estado de cuenta Admin / Comercio
           </label>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -343,7 +343,7 @@ export default function SuperadminColumnCard({ restaurant }) {
 
           <div>
             <label className="block text-xs font-bold text-neutral-300 mb-1.5 uppercase tracking-wider">
-              Texto visible en &quot;Estado del Local&quot; (ej: PRÓRROGA 08/01/2027)
+              Texto visible en &quot;Estado del Comercio&quot; (ej: PRÓRROGA 08/01/2027)
             </label>
             <input
               type="text"
@@ -380,7 +380,7 @@ export default function SuperadminColumnCard({ restaurant }) {
           disabled={isPending || isDeleting}
           className="w-full bg-amber-500 hover:bg-amber-400 text-neutral-950 font-black py-3 rounded-xl text-xs transition shadow-lg active:scale-95 disabled:opacity-50"
         >
-          {isPending ? 'Guardando cambios...' : 'Guardar cambios del local'}
+          {isPending ? 'Guardando cambios...' : 'Guardar cambios del comercio'}
         </button>
 
         {isDisabledMode && !showDeleteConfirm && (
@@ -390,14 +390,14 @@ export default function SuperadminColumnCard({ restaurant }) {
             disabled={isPending || isDeleting}
             className="w-full py-3 rounded-xl font-black text-xs bg-rose-950/60 hover:bg-rose-900/70 text-rose-300 border border-rose-700/70 transition active:scale-95 disabled:opacity-50"
           >
-            Eliminar restaurante
+            Eliminar comercio
           </button>
         )}
 
         {isDisabledMode && showDeleteConfirm && (
           <div className="rounded-xl border border-rose-700/80 bg-rose-950/50 p-4 space-y-3">
             <p className="text-xs font-bold text-rose-200">
-              ¿Es correcto que deseás eliminar este restaurante de forma permanente? Se borrarán sus categorías, productos y datos asociados.
+              ¿Es correcto que deseás eliminar este comercio de forma permanente? Se borrarán sus categorías, productos y datos asociados.
             </p>
             <div className="flex items-center justify-end gap-2">
               <button
@@ -414,7 +414,7 @@ export default function SuperadminColumnCard({ restaurant }) {
                 disabled={isDeleting}
                 className="px-4 py-2 rounded-lg text-xs font-black bg-rose-600 hover:bg-rose-500 text-white transition disabled:opacity-50"
               >
-                {isDeleting ? 'Eliminando...' : 'Sí, eliminar restaurante'}
+                {isDeleting ? 'Eliminando...' : 'Sí, eliminar comercio'}
               </button>
             </div>
           </div>

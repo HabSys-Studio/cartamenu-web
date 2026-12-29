@@ -77,11 +77,14 @@ export default function RegisterPage() {
     <div className="min-h-screen bg-neutral-950 flex items-center justify-center p-4">
       <div className="w-full max-w-md bg-neutral-900 border border-neutral-800 rounded-2xl p-8 shadow-2xl">
         <div className="text-center mb-8">
+          <p className="text-[11px] font-black uppercase tracking-widest text-amber-400/90 mb-1">
+            VENTIA • Así de simple
+          </p>
           <h1 className="text-2xl font-black text-amber-500 tracking-tight mb-2">
             Crear tu Cuenta
           </h1>
           <p className="text-xs text-neutral-400">
-            Registrate en Carta Menú. El administrador de la plataforma te asignará tu restaurante.
+            Registrate en VENTIA. El administrador de la plataforma activará tu Catálogo Digital.
           </p>
         </div>
 
@@ -95,7 +98,7 @@ export default function RegisterPage() {
           <div>
             <label className="flex items-center text-xs font-bold text-neutral-300 mb-1.5 uppercase tracking-wider">
               <span>Nombre de Local o Negocio</span>
-              <InfoTooltip text="Nombre con el que se mostrará la carta al público. El enlace se genera con el nombre elegido (por ejemplo, Yaya Bar → /yaya-bar). Si en el futuro se decide cambiar el nombre del local, cambiará el enlace y deberán reimprimirse los códigos QR. Al abrir un nuevo cliente, desde soporte técnico te acompañaremos coordinando juntos este punto y si luego necesita actualizar el nombre estaremos ayudandote" />
+              <InfoTooltip text="Nombre con el que se mostrará tu Catálogo Digital al público. El enlace se genera con el nombre elegido (por ejemplo, Yaya Bar → /yaya-bar). Si en el futuro se decide cambiar el nombre del comercio, cambiará el enlace y deberán reimprimirse los códigos QR. Al abrir un nuevo cliente, desde soporte técnico te acompañaremos coordinando juntos este punto y si luego necesita actualizar el nombre estaremos ayudandote." />
             </label>
             <input
               name="businessName"
@@ -125,7 +128,7 @@ export default function RegisterPage() {
           <div>
             <label className="flex items-center text-xs font-bold text-neutral-300 mb-1.5 uppercase tracking-wider">
               <span>Contacto de WhatsApp</span>
-              <InfoTooltip text="Teléfono de contacto del titular para comunicación y soporte técnico directo con el administrador de la plataforma." />
+              <InfoTooltip text="Teléfono de contacto del titular para comunicación y soporte técnico directo con el administrador de VENTIA." />
             </label>
             <input
               name="whatsapp"
@@ -147,7 +150,7 @@ export default function RegisterPage() {
               type="email"
               required
               defaultValue={state?.formValues?.email ?? ''}
-              placeholder="admin@tu-restaurante.com"
+              placeholder="admin@tu-comercio.com"
               className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-4 py-3 text-sm text-neutral-100 focus:border-amber-500 outline-none transition"
             />
           </div>
@@ -155,14 +158,14 @@ export default function RegisterPage() {
           <div>
             <label className="flex items-center text-xs font-bold text-neutral-300 mb-1.5 uppercase tracking-wider">
               <span>Confirmar Correo</span>
-              <InfoTooltip text="Repetir correo electronico" />
+              <InfoTooltip text="Repetir correo electrónico" />
             </label>
             <input
               name="confirmEmail"
               type="email"
               required
               defaultValue={state?.formValues?.confirmEmail ?? ''}
-              placeholder="admin@tu-restaurante.com"
+              placeholder="admin@tu-comercio.com"
               className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-4 py-3 text-sm text-neutral-100 focus:border-amber-500 outline-none transition"
             />
           </div>
@@ -201,10 +204,10 @@ export default function RegisterPage() {
             <div className="text-emerald-400 text-2xl mb-2">✅</div>
             <h3 className="text-emerald-300 font-bold mb-2">¡Cuenta creada con éxito!</h3>
             <p className="text-emerald-200 text-sm mb-3">
-              Tu cuenta de usuario ha sido creada correctamente.
+              Tu cuenta en VENTIA ha sido creada correctamente.
             </p>
             <p className="text-emerald-200 text-sm mb-3">
-              El administrador de la plataforma te asignará un restaurante. Una vez asignado, podrás iniciar sesión y administrarlo.
+              El administrador de la plataforma activará tu Catálogo Digital. Una vez habilitado, podrás iniciar sesión y administrarlo.
             </p>
             {state?.emailWarnings && (
               <div className="mb-3 p-3 bg-amber-950/50 border border-amber-800/80 rounded-xl text-amber-300 text-xs text-center">
@@ -242,7 +245,7 @@ export default function RegisterPage() {
             href="/"
             className="text-xs text-neutral-400 hover:text-neutral-200 transition underline"
           >
-            ← Volver al menú principal
+            ← Volver al inicio de VENTIA
           </Link>
         </div>
       </div>

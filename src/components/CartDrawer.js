@@ -107,7 +107,7 @@ export default function CartDrawer({
 
     if (availableItems.length === 0) return
 
-    let orderMessage = `🛒 *NUEVO PEDIDO - CARTA MENÚ*\n\n`
+    let orderMessage = `🛒 *NUEVO PEDIDO - VENTIA CATÁLOGO DIGITAL*\n\n`
     orderMessage += `👤 *Cliente:* ${customerName.trim() || 'No especificado'}\n`
     orderMessage += `🛵 *Modalidad:* ${
       deliveryMethod === 'delivery' ? 'Envío a Domicilio' : 'Retiro en Local'

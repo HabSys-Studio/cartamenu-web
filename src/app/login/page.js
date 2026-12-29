@@ -32,13 +32,16 @@ export default function LoginPage() {
       <div className="w-full max-w-md bg-neutral-900 border border-neutral-800 rounded-2xl p-8 shadow-2xl">
         <div className="text-center mb-8">
           <Link href="/" className="text-amber-500 hover:text-amber-400 font-bold text-sm mb-2 block">
-            ← Volver al inicio
+            ← Volver a VENTIA
           </Link>
+          <p className="text-[11px] font-black uppercase tracking-widest text-amber-400/90 mb-1">
+            VENTIA • Así de simple
+          </p>
           <h1 className="text-2xl font-black text-amber-500 tracking-tight mb-2">
             Iniciar sesión
           </h1>
           <p className="text-xs text-neutral-400">
-            Acceso al panel de administración de tu restaurante
+            Acceso al panel de administración de tu Catálogo Digital
           </p>
         </div>
 
@@ -57,7 +60,7 @@ export default function LoginPage() {
               name="email"
               type="email"
               required
-              placeholder="admin@tu-restaurante.com"
+              placeholder="admin@tu-comercio.com"
               className="w-full bg-neutral-950 border border-neutral-800 focus:border-amber-500 text-neutral-100 rounded-xl p-3 text-sm outline-none transition"
             />
           </div>

@@ -80,11 +80,14 @@ export default async function ManageRestaurantPage({ params }) {
             >
               ← Volver al panel
             </Link>
+            <p className="text-[11px] font-black uppercase tracking-widest text-amber-400/90 mb-1">
+              VENTIA • Así de simple
+            </p>
             <h1 className="text-3xl font-black text-amber-500 tracking-tight">
               Panel de Control - {restaurant.name}
             </h1>
             <p className="text-xs text-neutral-400 mt-1">
-              Administra los precios, disponibilidad, categorías y menú en tiempo real.
+              Administrá precios, disponibilidad, categorías y tu Catálogo Digital en tiempo real.
             </p>
           </div>
 
@@ -120,7 +123,7 @@ export default async function ManageRestaurantPage({ params }) {
               target="_blank"
               className="text-xs font-bold text-neutral-300 bg-neutral-900 border border-neutral-800 hover:border-neutral-700 px-4 py-2.5 rounded-xl transition"
             >
-              Ver Carta Pública ↗
+              Ver Catálogo Público ↗
             </Link>
             <MenuQrDrawer
               slug={restaurant.slug}
@@ -133,7 +136,7 @@ export default async function ManageRestaurantPage({ params }) {
 
         {isLocked && (
           <div className="bg-rose-950/50 border border-rose-800/80 rounded-2xl p-4 text-xs text-rose-200 font-semibold">
-            Esta cuenta se encuentra desactivada ({displayStatus}). La edición de la carta y el acceso público están bloqueados; comunicate con el administrador de la plataforma para reactivarla.
+            Esta cuenta se encuentra desactivada ({displayStatus}). La edición del Catálogo Digital y el acceso público están bloqueados; comunicate con el administrador de VENTIA para reactivarla.
           </div>
         )}
 
@@ -147,7 +150,7 @@ export default async function ManageRestaurantPage({ params }) {
             <p className="text-2xl font-black text-neutral-100 mt-1">{activeCategories}</p>
           </div>
           <div className="bg-neutral-900 border border-neutral-800 rounded-xl p-4">
-            <p className="text-xs text-neutral-400 font-semibold">Estado del Local</p>
+            <p className="text-xs text-neutral-400 font-semibold">Estado del Comercio</p>
             <p className={`text-2xl font-black mt-1 ${statusColorClass}`}>
               {displayStatus}
             </p>

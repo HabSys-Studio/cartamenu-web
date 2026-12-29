@@ -1,224 +1,254 @@
-import Link from 'next/link'
+'use client'
 
-export default function LandingPage() {
+import { useActionState, useState } from 'react'
+import Link from 'next/link'
+import { registerUser } from './actions'
+
+function InfoTooltip({ text }) {
+  const [open, setOpen] = useState(false)
+
   return (
-    <div className="min-h-screen bg-neutral-950 text-neutral-100">
-      {/* Hero Section */}
-      <section className="py-20 px-6 sm:px-12 relative overflow-hidden">
-        <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80')] bg-cover bg-center opacity-20"></div>
-        <div className="relative z-10 max-w-4xl mx-auto text-center">
-          <span className="inline-block px-4 py-1.5 bg-amber-500/10 text-amber-400 text-xs font-bold rounded-full tracking-wider mb-6 uppercase">
-            Carta Menú — Menús Digitales para Restaurantes
-          </span>
-          <h1 className="text-5xl sm:text-7xl font-black mb-6 tracking-tight">
-            Tu carta,<br />
-            <span className="text-amber-500">digitalizada en minutos.</span>
-          </h1>
-          <p className="text-lg sm:text-xl text-neutral-400 mb-10 max-w-2xl mx-auto">
-            Crea el menú digital de tu restaurante, recibe pedidos online y administra tu carta desde cualquier lugar. Sin comisiones por pedido, sin complicaciones.
+    <span className="relative inline-flex items-center ml-1.5 align-middle">
+      <button
+        type="button"
+        onClick={() => setOpen((prev) => !prev)}
+        onMouseEnter={() => setOpen(true)}
+        onMouseLeave={() => setOpen(false)}
+        onFocus={() => setOpen(true)}
+        onBlur={() => setOpen(false)}
+        aria-label="Más información"
+        className="w-4 h-4 rounded-full border border-neutral-500 text-[10px] font-black text-neutral-300 hover:border-amber-400 hover:text-amber-400 flex items-center justify-center leading-none transition focus:outline-none"
+      >
+        i
+      </button>
+
+      {open && (
+        <span
+          role="tooltip"
+          className="fixed sm:absolute z-50 left-4 right-4 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 bottom-6 sm:bottom-full sm:mb-2 w-auto sm:w-72 p-3 rounded-xl bg-neutral-950 border border-amber-500/50 text-[11px] font-normal normal-case tracking-normal text-neutral-200 shadow-2xl leading-relaxed"
+        >
+          {text}
+        </span>
+      )}
+    </span>
+  )
+}
+
+function PasswordInput({ name, label, infoText, placeholder, defaultValue }) {
+  const [show, setShow] = useState(false)
+
+  return (
+    <div>
+      <label className="flex items-center text-xs font-bold text-neutral-300 mb-1.5 uppercase tracking-wider">
+        <span>{label}</span>
+        {infoText && <InfoTooltip text={infoText} />}
+      </label>
+      <div className="relative">
+        <input
+          name={name}
+          type={show ? 'text' : 'password'}
+          required
+          defaultValue={defaultValue ?? ''}
+          placeholder={placeholder}
+          className="w-full pr-10 bg-neutral-950 border border-neutral-800 rounded-xl px-4 py-3 text-sm text-neutral-100 focus:border-amber-500 outline-none transition"
+        />
+        <button
+          type="button"
+          onClick={() => setShow((prev) => !prev)}
+          className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-200 focus:outline-none"
+          aria-label={show ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+        >
+          {show ? '🙈' : '👁️'}
+        </button>
+      </div>
+    </div>
+  )
+}
+
+export default function RegisterPage() {
+  const [state, formAction, isPending] = useActionState(registerUser, {
+    error: null,
+    success: false,
+    emailWarnings: null,
+    formValues: null,
+  })
+
+  return (
+    <div className="min-h-screen bg-neutral-950 flex items-center justify-center p-4">
+      <div className="w-full max-w-md bg-neutral-900 border border-neutral-800 rounded-2xl p-8 shadow-2xl">
+        <div className="text-center mb-8">
+          <p className="text-[11px] font-black uppercase tracking-widest text-amber-400/90 mb-1">
+            VENTIA • Así de simple
           </p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Link
-              href="/register"
-              className="px-8 py-4 bg-amber-500 hover:bg-amber-400 text-neutral-950 font-black rounded-xl text-lg transition shadow-lg"
-            >
-              Crear mi restaurante gratis
-            </Link>
+          <h1 className="text-2xl font-black text-amber-500 tracking-tight mb-2">
+            Crear tu Cuenta
+          </h1>
+          <p className="text-xs text-neutral-400">
+            Registrate en VENTIA. El administrador de la plataforma activará tu Catálogo Digital.
+          </p>
+        </div>
+
+        {state?.error && (
+          <div className="mb-4 p-3 bg-rose-950/50 border border-rose-800/80 rounded-xl text-rose-300 text-sm font-medium text-center">
+            {state.error}
+          </div>
+        )}
+
+        <form action={formAction} className="space-y-4">
+          <div>
+            <label className="flex items-center text-xs font-bold text-neutral-300 mb-1.5 uppercase tracking-wider">
+              <span>Nombre de Local o Negocio</span>
+              <InfoTooltip text="Nombre con el que se mostrará tu Catálogo Digital al público. El enlace se genera con el nombre elegido (por ejemplo, Yaya Bar → /yaya-bar). Si en el futuro se decide cambiar el nombre del comercio, cambiará el enlace y deberán reimprimirse los códigos QR. Al abrir un nuevo cliente, desde soporte técnico te acompañaremos coordinando juntos este punto y si luego necesita actualizar el nombre estaremos ayudandote." />
+            </label>
+            <input
+              name="businessName"
+              type="text"
+              required
+              defaultValue={state?.formValues?.businessName ?? ''}
+              placeholder="Ej: Yaya Bar"
+              className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-4 py-3 text-sm text-neutral-100 focus:border-amber-500 outline-none transition"
+            />
+          </div>
+
+          <div>
+            <label className="flex items-center text-xs font-bold text-neutral-300 mb-1.5 uppercase tracking-wider">
+              <span>Nombre y Apellido</span>
+              <InfoTooltip text="Nombre completo del titular" />
+            </label>
+            <input
+              name="name"
+              type="text"
+              required
+              defaultValue={state?.formValues?.name ?? ''}
+              placeholder="Ej: Juan Pérez"
+              className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-4 py-3 text-sm text-neutral-100 focus:border-amber-500 outline-none transition"
+            />
+          </div>
+
+          <div>
+            <label className="flex items-center text-xs font-bold text-neutral-300 mb-1.5 uppercase tracking-wider">
+              <span>Contacto de WhatsApp</span>
+              <InfoTooltip text="Teléfono de contacto del titular para comunicación y soporte técnico directo con el administrador de VENTIA." />
+            </label>
+            <input
+              name="whatsapp"
+              type="tel"
+              required
+              defaultValue={state?.formValues?.whatsapp ?? ''}
+              placeholder="Ej: +54 9 383 4000000"
+              className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-4 py-3 text-sm text-neutral-100 focus:border-amber-500 outline-none transition"
+            />
+          </div>
+
+          <div>
+            <label className="flex items-center text-xs font-bold text-neutral-300 mb-1.5 uppercase tracking-wider">
+              <span>Correo Administrador</span>
+              <InfoTooltip text="E-mail administrativo, para recibir novedades o realizar operaciones administrativas de la cuenta" />
+            </label>
+            <input
+              name="email"
+              type="email"
+              required
+              defaultValue={state?.formValues?.email ?? ''}
+              placeholder="admin@tu-comercio.com"
+              className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-4 py-3 text-sm text-neutral-100 focus:border-amber-500 outline-none transition"
+            />
+          </div>
+
+          <div>
+            <label className="flex items-center text-xs font-bold text-neutral-300 mb-1.5 uppercase tracking-wider">
+              <span>Confirmar Correo</span>
+              <InfoTooltip text="Repetir correo electrónico" />
+            </label>
+            <input
+              name="confirmEmail"
+              type="email"
+              required
+              defaultValue={state?.formValues?.confirmEmail ?? ''}
+              placeholder="admin@tu-comercio.com"
+              className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-4 py-3 text-sm text-neutral-100 focus:border-amber-500 outline-none transition"
+            />
+          </div>
+
+          <PasswordInput
+            name="password"
+            label="Contraseña"
+            infoText="Contraseña de la cuenta"
+            placeholder="••••••••"
+            defaultValue={state?.formValues?.password ?? ''}
+          />
+
+          <PasswordInput
+            name="confirmPassword"
+            label="Confirmar Contraseña"
+            infoText="Repetir contraseña"
+            placeholder="••••••••"
+            defaultValue={state?.formValues?.confirmPassword ?? ''}
+          />
+
+          <button
+            type="submit"
+            disabled={isPending}
+            className={`w-full py-3.5 rounded-xl text-sm font-extrabold transition mt-2 disabled:opacity-50 disabled:cursor-not-allowed ${
+              isPending
+                ? 'bg-neutral-600 text-neutral-400'
+                : 'bg-amber-500 hover:bg-amber-400 text-neutral-950'
+            }`}
+          >
+            {isPending ? 'Creando cuenta...' : 'Crear Cuenta'}
+          </button>
+        </form>
+
+        {state?.success && (
+          <div className="mt-4 p-4 bg-emerald-950/50 border border-emerald-800/80 rounded-xl text-center">
+            <div className="text-emerald-400 text-2xl mb-2">✅</div>
+            <h3 className="text-emerald-300 font-bold mb-2">¡Cuenta creada con éxito!</h3>
+            <p className="text-emerald-200 text-sm mb-3">
+              Tu cuenta en VENTIA ha sido creada correctamente.
+            </p>
+            <p className="text-emerald-200 text-sm mb-3">
+              El administrador de la plataforma activará tu Catálogo Digital. Una vez habilitado, podrás iniciar sesión y administrarlo.
+            </p>
+            {state?.emailWarnings && (
+              <div className="mb-3 p-3 bg-amber-950/50 border border-amber-800/80 rounded-xl text-amber-300 text-xs text-center">
+                {state.emailWarnings.map((w, i) => (
+                  <div key={i}>⚠️ {w}</div>
+                ))}
+              </div>
+            )}
+            <p className="text-emerald-200 text-sm mb-3">
+              Te enviamos un correo de verificación a tu bandeja de entrada. Si no lo ves allí, revisá la carpeta de spam o correo no deseado.
+            </p>
             <Link
               href="/login"
-              className="px-8 py-4 bg-neutral-900 hover:bg-neutral-800 text-neutral-300 font-bold rounded-xl text-lg transition border border-neutral-700"
+              className="w-full bg-emerald-500 hover:bg-emerald-400 text-neutral-950 font-bold py-2.5 rounded-lg transition block"
             >
-              Ya tengo cuenta
+              Ir a Iniciar Sesión
             </Link>
           </div>
+        )}
+
+        <div className="mt-6 text-center">
+          <p className="text-xs text-neutral-500">
+            ¿Ya tenés cuenta?{' '}
+            <Link
+              href="/login"
+              className="text-amber-400 hover:text-amber-300 font-semibold"
+            >
+              Iniciar sesión
+            </Link>
+          </p>
         </div>
-      </section>
 
-      {/* Qué es Carta Menú */}
-      <section className="py-20 px-6 sm:px-12 bg-neutral-900">
-        <div className="max-w-5xl mx-auto">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl font-bold mb-4">¿Qué es Carta Menú?</h2>
-            <p className="text-neutral-400 max-w-xl mx-auto">
-              Es un ecosistema completo para que cada dueño de restaurante administre su propia carta digital, reciba pedidos y tenga su panel de administración privado con login.
-            </p>
-          </div>
-
-          <div className="grid md:grid-cols-3 gap-8">
-            <div className="bg-neutral-950 p-6 rounded-xl border border-neutral-800">
-              <div className="w-12 h-12 bg-amber-500/20 rounded-lg flex items-center justify-center mb-4">
-                <span className="text-2xl">📱</span>
-              </div>
-              <h3 className="text-xl font-bold mb-3">Menú digital propio</h3>
-              <p className="text-neutral-400 text-sm">
-                Tu restaurante tiene su propia URL que puedes compartir en redes sociales y WhatsApp.
-              </p>
-            </div>
-            <div className="bg-neutral-950 p-6 rounded-xl border border-neutral-800">
-              <div className="w-12 h-12 bg-amber-500/20 rounded-lg flex items-center justify-center mb-4">
-                <span className="text-2xl">🍽️</span>
-              </div>
-              <h3 className="text-xl font-bold mb-3">Administra tu carta</h3>
-              <p className="text-neutral-400 text-sm">
-                Agrega, edita y elimina productos y categorías desde tu panel privado.
-              </p>
-            </div>
-            <div className="bg-neutral-950 p-6 rounded-xl border border-neutral-800">
-              <div className="w-12 h-12 bg-amber-500/20 rounded-lg flex items-center justify-center mb-4">
-                <span className="text-2xl">💳</span>
-              </div>
-              <h3 className="text-xl font-bold mb-3">Recibe pedidos</h3>
-              <p className="text-neutral-400 text-sm">
-                Tus clientes pueden agregar productos al carrito y enviarte su pedido.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Características */}
-      <section className="py-20 px-6 sm:px-12">
-        <div className="max-w-5xl mx-auto">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl font-bold mb-4">Todo lo que necesitas</h2>
-            <p className="text-neutral-400 max-w-xl mx-auto">
-              Desde la creación de tu cuenta hasta la gestión diaria de tu menú y pedidos.
-            </p>
-          </div>
-
-          <div className="grid md:grid-cols-2 gap-8">
-            <div className="space-y-6">
-              <div className="flex gap-4">
-                <div className="w-10 h-10 bg-amber-500/20 rounded-lg flex items-center justify-center shrink-0">
-                  <span className="text-amber-500 font-bold">✓</span>
-                </div>
-                <div>
-                  <h4 className="font-bold text-neutral-100">Panel privado por restaurante</h4>
-                  <p className="text-neutral-500 text-sm">Cada dueño accede solo a su propia carta y pedidos.</p>
-                </div>
-              </div>
-              <div className="flex gap-4">
-                <div className="w-10 h-10 bg-amber-500/20 rounded-lg flex items-center justify-center shrink-0">
-                  <span className="text-amber-500 font-bold">✓</span>
-                </div>
-                <div>
-                  <h4 className="font-bold text-neutral-100">Tema personalizable</h4>
-                  <p className="text-neutral-500 text-sm">Colores de fondo, tarjetas, botones y textos a tu marca.</p>
-                </div>
-              </div>
-              <div className="flex gap-4">
-                <div className="w-10 h-10 bg-amber-500/20 rounded-lg flex items-center justify-center shrink-0">
-                  <span className="text-amber-500 font-bold">✓</span>
-                </div>
-                <div>
-                  <h4 className="font-bold text-neutral-100">Sin comisiones por pedido</h4>
-                  <p className="text-neutral-500 text-sm">Tú recibes el 100% de lo que tus clientes pagan.</p>
-                </div>
-              </div>
-            </div>
-            <div className="space-y-6">
-              <div className="flex gap-4">
-                <div className="w-10 h-10 bg-amber-500/20 rounded-lg flex items-center justify-center shrink-0">
-                  <span className="text-amber-500 font-bold">✓</span>
-                </div>
-                <div>
-                  <h4 className="font-bold text-neutral-100">Imágenes optimizadas</h4>
-                  <p className="text-neutral-500 text-sm">Subida directa a Cloudinary con compresión automática.</p>
-                </div>
-              </div>
-              <div className="flex gap-4">
-                <div className="w-10 h-10 bg-amber-500/20 rounded-lg flex items-center justify-center shrink-0">
-                  <span className="text-amber-500 font-bold">✓</span>
-                </div>
-                <div>
-                  <h4 className="font-bold text-neutral-100">Base de datos en la nube</h4>
-                  <p className="text-neutral-500 text-sm">Neon PostgreSQL para tus datos, seguros y accesibles siempre.</p>
-                </div>
-              </div>
-              <div className="flex gap-4">
-                <div className="w-10 h-10 bg-amber-500/20 rounded-lg flex items-center justify-center shrink-0">
-                  <span className="text-amber-500 font-bold">✓</span>
-                </div>
-                <div>
-                  <h4 className="font-bold text-neutral-100">Despliegue en Vercel</h4>
-                  <p className="text-neutral-500 text-sm">Tu aplicación publicada y accesible desde cualquier dispositivo.</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Precios */}
-      <section className="py-20 px-6 sm:px-12 bg-neutral-900">
-        <div className="max-w-5xl mx-auto">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl font-bold mb-4">Precios simples</h2>
-            <p className="text-neutral-400 max-w-xl mx-auto">
-              Sin sorpresas. Elige el plan que mejor se adapte a tu restaurante.
-            </p>
-          </div>
-
-          <div className="grid md:grid-cols-3 gap-8">
-            <div className="bg-neutral-950 p-8 rounded-xl border border-neutral-800 flex flex-col">
-              <h3 className="text-xl font-bold mb-2">Inicial</h3>
-              <div className="text-3xl font-black mb-6">Gratis<span className="text-neutral-500 text-lg"> / mes</span></div>
-              <ul className="space-y-3 text-neutral-400 text-sm mb-8">
-                <li className="flex items-center gap-2"><span className="text-amber-500">✓</span> 1 restaurante</li>
-                <li className="flex items-center gap-2"><span className="text-amber-500">✓</span> Hasta 50 productos</li>
-                <li className="flex items-center gap-2"><span className="text-amber-500">✓</span> Panel de administración</li>
-                <li className="flex items-center gap-2"><span className="text-amber-500">✓</span> Menú digital público</li>
-              </ul>
-              <Link href="/register" className="w-full py-3 bg-neutral-800 hover:bg-neutral-700 text-neutral-300 font-bold rounded-xl text-center transition border border-neutral-700">
-                Empezar gratis
-              </Link>
-            </div>
-            <div className="bg-neutral-950 p-8 rounded-xl border border-amber-500/30 flex flex-col relative">
-              <div className="absolute -top-4 left-1/2 -translate-x-1/2 bg-amber-500 text-neutral-950 px-3 py-1 rounded-full text-xs font-bold uppercase">Más popular</div>
-              <h3 className="text-xl font-bold mb-2">Profesional</h3>
-              <div className="text-3xl font-black mb-6">$9.99<span className="text-neutral-500 text-lg"> / mes</span></div>
-              <ul className="space-y-3 text-neutral-400 text-sm mb-8">
-                <li className="flex items-center gap-2"><span className="text-amber-500">✓</span> 3 restaurantes</li>
-                <li className="flex items-center gap-2"><span className="text-amber-500">✓</span> Productos ilimitados</li>
-                <li className="flex items-center gap-2"><span className="text-amber-500">✓</span> Panel de administración</li>
-                <li className="flex items-center gap-2"><span className="text-amber-500">✓</span> Menú digital público</li>
-                <li className="flex items-center gap-2"><span className="text-amber-500">✓</span> Soporte prioritario</li>
-              </ul>
-              <Link href="/register" className="w-full py-3 bg-amber-500 hover:bg-amber-400 text-neutral-950 font-black rounded-xl text-center transition shadow-lg">
-                Empezar ahora
-              </Link>
-            </div>
-            <div className="bg-neutral-950 p-8 rounded-xl border border-neutral-800 flex flex-col">
-              <h3 className="text-xl font-bold mb-2">Enterprise</h3>
-              <div className="text-3xl font-black mb-6">Contactar<span className="text-neutral-500 text-lg"> / mes</span></div>
-              <ul className="space-y-3 text-neutral-400 text-sm mb-8">
-                <li className="flex items-center gap-2"><span className="text-amber-500">✓</span> Restaurantes ilimitados</li>
-                <li className="flex items-center gap-2"><span className="text-amber-500">✓</span> Dominio personalizado</li>
-                <li className="flex items-center gap-2"><span className="text-amber-500">✓</span> Panel multi-local</li>
-                <li className="flex items-center gap-2"><span className="text-amber-500">✓</span> API e integraciones</li>
-                <li className="flex items-center gap-2"><span className="text-amber-500">✓</span> Soporte dedicado 24/7</li>
-              </ul>
-              <button className="w-full py-3 bg-neutral-800 hover:bg-neutral-700 text-neutral-300 font-bold rounded-xl text-center transition border border-neutral-700">
-                Solicitar demo
-              </button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* CTA Final */}
-      <section className="py-20 px-6 sm:px-12">
-        <div className="max-w-3xl mx-auto text-center bg-amber-500/10 rounded-2xl p-10 border border-amber-500/20">
-          <h2 className="text-3xl font-bold mb-4 text-neutral-100">¿Listo para digitalizar tu restaurante?</h2>
-          <p className="text-neutral-400 mb-8">Crea tu cuenta en menos de 2 minutos y publica tu menú hoy mismo.</p>
+        <div className="mt-4 text-center">
           <Link
-            href="/register"
-            className="px-10 py-4 bg-amber-500 hover:bg-amber-400 text-neutral-950 font-black rounded-xl text-lg transition shadow-xl"
+            href="/"
+            className="text-xs text-neutral-400 hover:text-neutral-200 transition underline"
           >
-            Crear mi restaurante
+            ← Volver al inicio de VENTIA
           </Link>
         </div>
-      </section>
+      </div>
     </div>
   )
 }

@@ -39,7 +39,7 @@ export default function CreateRestaurantPage() {
     setSlugInput(previewSlug(e.target.value))
   }
 
-  const computedPreview = previewSlug(slugInput || nameInput) || 'nombre-del-local'
+  const computedPreview = previewSlug(slugInput || nameInput) || 'nombre-del-comercio'
 
   return (
     <div className="min-h-screen bg-neutral-950 flex items-center justify-center p-4">
@@ -52,7 +52,7 @@ export default function CreateRestaurantPage() {
             ← Volver al panel
           </Link>
           <h1 className="text-2xl font-black text-amber-500 tracking-tight">
-            Crear Restaurante
+            Crear Comercio
           </h1>
         </div>
 
@@ -65,13 +65,13 @@ export default function CreateRestaurantPage() {
         {state?.success && state?.restaurant && (
           <div className="mb-4 p-4 bg-emerald-950/50 border border-emerald-800/80 rounded-xl text-center">
             <div className="text-emerald-400 text-2xl mb-2">✅</div>
-            <h3 className="text-emerald-300 font-bold mb-2">¡Restaurante creado!</h3>
+            <h3 className="text-emerald-300 font-bold mb-2">¡Comercio creado!</h3>
             <p className="text-emerald-200 text-sm mb-3">
               {state.restaurant.name} (/{state.restaurant.slug})
             </p>
             {state.ownerWasCreated && (
               <p className="text-emerald-200 text-xs mb-3">
-                Se creó una nueva cuenta para <strong>{state.ownerEmail}</strong>. Compartí las credenciales de acceso y recordá que deberá restablecer su contraseña.
+                Se creó una nueva cuenta en VENTIA para <strong>{state.ownerEmail}</strong>. Compartí las credenciales de acceso y recordá que deberá restablecer su contraseña.
               </p>
             )}
             <p className="text-emerald-200 text-xs mb-3">
@@ -83,7 +83,7 @@ export default function CreateRestaurantPage() {
         <form action={formAction} className="space-y-4">
           <div>
             <label className="block text-xs font-bold text-neutral-300 mb-1.5 uppercase tracking-wider">
-              Nombre del Restaurante
+              Nombre del Comercio o Local
             </label>
             <input
               name="name"
@@ -98,7 +98,7 @@ export default function CreateRestaurantPage() {
 
           <div>
             <label className="block text-xs font-bold text-neutral-300 mb-1.5 uppercase tracking-wider">
-              Slug (URL del menú)
+              Slug (URL del Catálogo Digital)
             </label>
             <input
               name="slug"
@@ -110,7 +110,7 @@ export default function CreateRestaurantPage() {
               className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-4 py-3 text-sm text-neutral-100 focus:border-amber-500 outline-none transition"
             />
             <p className="text-[10px] text-neutral-500 mt-1">
-              El menú estará en: tuapp.vercel.app/{computedPreview}
+              El Catálogo Digital estará en: tuapp.vercel.app/{computedPreview}
             </p>
           </div>
 
@@ -123,7 +123,7 @@ export default function CreateRestaurantPage() {
               type="email"
               required
               defaultValue=""
-              placeholder="propietario@restaurante.com"
+              placeholder="propietario@comercio.com"
               className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-4 py-3 text-sm text-neutral-100 focus:border-amber-500 outline-none transition"
             />
             <p className="text-[10px] text-neutral-500 mt-1">
@@ -134,19 +134,19 @@ export default function CreateRestaurantPage() {
           <button
             type="submit"
             disabled={isPending}
-            className={`w-full py-3.5 rounded-xl text-sm font-extrabold transition disabled:opacity-50 disabled:cursor-not-allowed ${
+            className={`w-full py-3.5 rounded-xl text-sm font-extrabold transition mt-2 disabled:opacity-50 disabled:cursor-not-allowed ${
               isPending
                 ? 'bg-neutral-600 text-neutral-400'
                 : 'bg-amber-500 hover:bg-amber-400 text-neutral-950'
             }`}
           >
-            {isPending ? 'Creando restaurante...' : 'Crear Restaurante'}
+            {isPending ? 'Creando comercio...' : 'Crear Comercio'}
           </button>
         </form>
 
         <div className="mt-6 text-center">
           <p className="text-xs text-neutral-500">
-            Solo el administrador de la plataforma puede crear restaurantes.
+            Solo el administrador de VENTIA puede crear comercios.
           </p>
         </div>
       </div>

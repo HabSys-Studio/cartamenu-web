@@ -17,13 +17,13 @@ export default async function RestaurantMenuPage({ params }) {
     return (
       <div className="min-h-screen bg-neutral-950 flex items-center justify-center p-4">
         <div className="text-center">
-          <h1 className="text-2xl font-bold text-neutral-300">Restaurante no encontrado</h1>
-          <p className="text-neutral-500 mt-2">El menú que buscás no existe.</p>
+          <h1 className="text-2xl font-bold text-neutral-300">Comercio no encontrado</h1>
+          <p className="text-neutral-500 mt-2">El Catálogo Digital que buscás no existe.</p>
           <Link
             href="/"
             className="text-amber-500 hover:text-amber-400 font-semibold mt-4 inline-block"
           >
-            Volver al inicio
+            Volver a VENTIA
           </Link>
         </div>
       </div>
@@ -41,13 +41,13 @@ export default async function RestaurantMenuPage({ params }) {
             {restaurant.name}
           </h1>
           <p className="text-xs text-neutral-400 leading-relaxed">
-            Esta carta no se encuentra disponible en este momento.
+            Este Catálogo Digital no se encuentra disponible en este momento.
           </p>
           <Link
             href="/"
             className="text-amber-500 hover:text-amber-400 font-semibold text-xs inline-block pt-2"
           >
-            Volver al inicio
+            Volver a VENTIA
           </Link>
         </div>
       </div>
@@ -83,7 +83,7 @@ export default async function RestaurantMenuPage({ params }) {
               {restaurant.name}
             </h1>
             <p className="text-xs text-neutral-400 truncate">
-              Menú digital de {restaurant.name}
+              Catálogo Digital de {restaurant.name} • VENTIA
             </p>
           </div>
 
@@ -100,7 +100,7 @@ export default async function RestaurantMenuPage({ params }) {
       </main>
 
       <footer className="max-w-6xl mx-auto px-6 mt-12 pt-6 border-t border-neutral-800/60 flex items-center justify-between text-xs text-neutral-500">
-        <span>{restaurant.name}</span>
+        <span>{restaurant.name} • VENTIA</span>
         <Link href="/login" className="hover:text-neutral-300 transition">
           Acceso Admin ↗
         </Link>

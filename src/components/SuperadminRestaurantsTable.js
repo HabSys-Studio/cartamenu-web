@@ -45,18 +45,18 @@ export default function SuperadminRestaurantsTable({ restaurants = [] }) {
           type="text"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Buscar por nombre del local, cliente, email, WhatsApp o estado..."
+          placeholder="Buscar por nombre del comercio, cliente, email, WhatsApp o estado..."
           className="w-full sm:max-w-md bg-neutral-900 border border-neutral-800 focus:border-amber-500 text-neutral-100 rounded-xl px-4 py-2.5 text-xs outline-none transition"
         />
         <p className="text-xs text-neutral-400">
-          Mostrando {filtered.length} de {restaurants.length} locales
+          Mostrando {filtered.length} de {restaurants.length} comercios
         </p>
       </div>
 
       {filtered.length === 0 ? (
         <div className="bg-neutral-900 border border-neutral-800 rounded-xl p-8 text-center">
           <p className="text-neutral-400 text-sm">
-            No se encontraron restaurantes que coincidan con la búsqueda.
+            No se encontraron comercios que coincidan con la búsqueda.
           </p>
         </div>
       ) : (

@@ -9,14 +9,14 @@ import Link from 'next/link'
 export const dynamic = 'force-dynamic'
 
 function slugifyBase(text) {
-  const normalized = String(text || 'menu')
+  const normalized = String(text || 'catalogo')
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
 
-  return normalized || 'menu'
+  return normalized || 'catalogo'
 }
 
 async function ensureDefaultRestaurantForUser(user) {
@@ -25,8 +25,8 @@ async function ensureDefaultRestaurantForUser(user) {
     return existing
   }
 
-  const restaurantName = user.name ? `Carta de ${user.name}` : 'Mi Restaurante'
-  const baseSlug = slugifyBase(user.name || user.email?.split('@')[0] || 'menu')
+  const restaurantName = user.name ? `Catálogo de ${user.name}` : 'Mi Comercio'
+  const baseSlug = slugifyBase(user.name || user.email?.split('@')[0] || 'catalogo')
   const slug = `${baseSlug}-${crypto.randomBytes(3).toString('hex')}`
 
   await prisma.$transaction(async (tx) => {
@@ -35,6 +35,7 @@ async function ensureDefaultRestaurantForUser(user) {
         name: restaurantName,
         slug,
         ownerId: user.id,
+        cartEnabled: false,
       },
     })
 
@@ -67,25 +68,28 @@ export default async function AdminDashboardPage() {
         <div className="max-w-6xl mx-auto space-y-8">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-neutral-800 pb-6">
             <div>
+              <p className="text-[11px] font-black uppercase tracking-widest text-amber-400/90 mb-1">
+                VENTIA • Así de simple
+              </p>
               <h1 className="text-3xl font-black text-amber-500 tracking-tight mb-2">
                 Administración de Plataforma
               </h1>
               <p className="text-xs text-neutral-400">
-                Gestioná todos los restaurantes de Carta Menú
+                Gestioná todos los Catálogos Digitales de VENTIA
               </p>
             </div>
             <Link
               href="/admin/create-restaurant"
               className="text-xs font-black bg-amber-500 hover:bg-amber-400 text-neutral-950 px-4 py-2.5 rounded-xl shadow-lg transition flex items-center gap-1"
             >
-              ＋ Crear Restaurante
+              ＋ Crear Comercio
             </Link>
           </div>
 
           {allRestaurants.length === 0 ? (
             <div className="bg-neutral-900 border border-neutral-800 rounded-xl p-8 text-center">
               <p className="text-neutral-400 text-sm">
-                No hay restaurantes registrados aún.
+                No hay comercios registrados aún.
               </p>
             </div>
           ) : (
@@ -160,10 +164,10 @@ export default async function AdminDashboardPage() {
     <div className="min-h-screen bg-neutral-950 flex items-center justify-center p-4">
       <div className="w-full max-w-md bg-neutral-900 border border-neutral-800 rounded-2xl p-8 shadow-2xl text-center">
         <h1 className="text-2xl font-black text-amber-500 tracking-tight mb-2">
-          Seleccionar Restaurante
+          Seleccionar Comercio
         </h1>
         <p className="text-neutral-400 mb-6">
-          Elegí qué restaurante deseás administrar:
+          Elegí qué Catálogo Digital deseás administrar:
         </p>
 
         <div className="space-y-3 mb-8">

@@ -57,11 +57,14 @@ export default async function SuperadminPage() {
       <div className="max-w-6xl mx-auto space-y-8">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-neutral-800 pb-6">
           <div>
+            <p className="text-[11px] font-black uppercase tracking-widest text-amber-400/90 mb-1">
+              VENTIA • Así de simple
+            </p>
             <h1 className="text-3xl font-black text-amber-500 tracking-tight mb-2">
               Administración de Plataforma
             </h1>
             <p className="text-xs text-neutral-400">
-              Gestioná todos los restaurantes de Carta Menú
+              Gestioná todos los Catálogos Digitales de VENTIA
             </p>
           </div>
 
@@ -70,7 +73,7 @@ export default async function SuperadminPage() {
               href="/admin/create-restaurant"
               className="text-xs font-black bg-amber-500 hover:bg-amber-400 text-neutral-950 px-4 py-2.5 rounded-xl shadow-lg transition flex items-center gap-1"
             >
-              ＋ Crear Restaurante
+              ＋ Crear Comercio
             </Link>
             <SuperadminLogoutButton />
           </div>
